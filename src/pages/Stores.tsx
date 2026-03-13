@@ -1,0 +1,322 @@
+import { useState, useEffect } from 'react';
+import { StoresService } from '../services/api';
+import { Search, Store as StoreIcon, Activity } from 'lucide-react';
+
+const Stores = () => {
+  const [stores, setStores] = useState<any[]>([]);
+  const [merchants, setMerchants] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  
+  const [showModal, setShowModal] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '', slug: '', description: '', merchant_id: '', business_category_id: '', service_mode: 'delivery', catalog_mode: 'retail'
+  });
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState('');
+
+  // Sub-modal states
+  const [showMerchantModal, setShowMerchantModal] = useState(false);
+  const [merchantData, setMerchantData] = useState({ first_name: '', last_name: '', email: '', phone: '', business_name: '', legal_name: '', tax_id: '', password: '' });
+  const [creatingMerchant, setCreatingMerchant] = useState(false);
+
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [categoryData, setCategoryData] = useState({ name: '' });
+  const [creatingCategory, setCreatingCategory] = useState(false);
+
+  useEffect(() => {
+    fetchStores();
+  }, []);
+
+  const fetchStores = async () => {
+    try {
+      const data = await StoresService.getAll();
+      setStores(data);
+
+      const [merchs, cats] = await Promise.all([
+        StoresService.getMerchants(),
+        StoresService.getCategories()
+      ]);
+      setMerchants(merchs);
+      setCategories(cats);
+    } catch (error) {
+      console.error("Failed to fetch stores", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    
+    setFormData(prev => {
+      const newData = { ...prev, [name]: value };
+      
+      // Auto-generate slug if name is typed
+      if (name === 'name') {
+        newData.slug = value
+          .toLowerCase()
+          .replace(/[^\w\s-]/g, '') // remove weird chars
+          .replace(/[\s_]+/g, '-')  // replace spaces with hyphens
+          .replace(/^-+|-+$/g, ''); // remove leading/trailing hyphens
+      }
+      
+      return newData;
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreating(true);
+    setError('');
+    
+    try {
+      await StoresService.create(formData);
+      setShowModal(false);
+      setFormData({ name: '', slug: '', description: '', merchant_id: '', business_category_id: '', service_mode: 'delivery', catalog_mode: 'retail' });
+      fetchStores(); // Refresh list
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Error occurred while creating the store');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleMerchantChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setMerchantData({ ...merchantData, [e.target.name]: e.target.value });
+  };
+
+  const handleCategoryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setCategoryData({ ...categoryData, [e.target.name]: e.target.value });
+  };
+
+  const handleCreateMerchant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreatingMerchant(true);
+    try {
+      const newMerchant = await StoresService.createMerchant(merchantData);
+      const updatedMerchants = await StoresService.getMerchants();
+      setMerchants(updatedMerchants);
+      setFormData({ ...formData, merchant_id: newMerchant.id });
+      setShowMerchantModal(false);
+      setMerchantData({ first_name: '', last_name: '', email: '', phone: '', business_name: '', legal_name: '', tax_id: '', password: '' });
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Error creating merchant');
+    } finally {
+      setCreatingMerchant(false);
+    }
+  };
+
+  const handleCreateCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreatingCategory(true);
+    try {
+      const newCategory = await StoresService.createCategory(categoryData);
+      const updatedCats = await StoresService.getCategories();
+      setCategories(updatedCats);
+      setFormData({ ...formData, business_category_id: newCategory.id });
+      setShowCategoryModal(false);
+      setCategoryData({ name: '' });
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Error creating category');
+    } finally {
+      setCreatingCategory(false);
+    }
+  };
+
+  return (
+    <div className="animate-fade-in">
+      <div className="page-header" style={{ marginBottom: '2rem' }}>
+        <div>
+          <h1 className="page-title">Gestión de Tiendas</h1>
+          <p className="page-subtitle">Administra marcas, dueños y locaciones registradas.</p>
+        </div>
+        <div style={{ display: 'flex', gap: '1rem' }}>
+          <div className="search-container" style={{ width: '250px' }}>
+            <Search size={18} className="search-icon" />
+            <input type="text" placeholder="Buscar comercio..." className="search-input" />
+          </div>
+          <button className="primary-btn glass" onClick={() => setShowModal(true)}>
+            Agregar Tienda
+          </button>
+        </div>
+      </div>
+      
+      <div className="glass-card table-container">
+        {loading ? (
+          <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Cargando tiendas...</div>
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>ID Tienda</th>
+                <th>Marca</th>
+                <th>Categoría</th>
+                <th>Estado</th>
+                <th>Teléfono Contacto</th>
+                <th>Registrado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stores.map(store => (
+                <tr key={store.id}>
+                  <td className="cell-id">{store.id.substring(0,8)}...</td>
+                  <td className="cell-main">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <StoreIcon size={16} className="text-primary" />
+                      {store.brand_name}
+                    </div>
+                  </td>
+                  <td>
+                    {store.business_categories ? (
+                       <span className="role-badge">{store.business_categories.name}</span>
+                    ) : (
+                       <span className="cell-muted">General</span>
+                    )}
+                  </td>
+                  <td>
+                    <span className={`status-badge ${store.status}`}>
+                      {store.status === 'active' && <Activity size={14}/>}
+                      <span style={{marginLeft: '0.25rem'}}>{store.status === 'active' ? 'Activa' : store.status}</span>
+                    </span>
+                  </td>
+                  <td className="cell-muted">{store.contact_phone || 'N/A'}</td>
+                  <td className="cell-muted">{new Date(store.created_at).toLocaleDateString()}</td>
+                </tr>
+              ))}
+              {stores.length === 0 && (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)'}}>
+                    No stores found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {showModal && (
+        <div className="modal-backdrop">
+          <div className="modal-white animate-slide-up" style={{ maxWidth: '500px', width: '100%', margin: '0 auto' }}>
+            <h2>Crear Nueva Tienda</h2>
+            {error && <div className="error-message" style={{ marginBottom: '1rem' }}>{error}</div>}
+            
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <label className="form-label">Nombre del Comercio</label>
+                <input required type="text" name="name" className="form-input" value={formData.name} onChange={handleChange} />
+              </div>
+              
+              <div>
+                <label className="form-label">URL Slug</label>
+                <input required type="text" name="slug" className="form-input" value={formData.slug} onChange={handleChange} />
+              </div>
+
+              <div>
+                <label className="form-label">Descripción</label>
+                <textarea name="description" className="form-input" rows={2} value={formData.description} onChange={handleChange}></textarea>
+              </div>
+
+              <div>
+                <label className="form-label">Dueño (Comerciante) 
+                  <button type="button" onClick={() => setShowMerchantModal(true)} style={{marginLeft: '10px', fontSize: '0.8rem', color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', padding: 0}}>+ Nuevo Dueño</button>
+                </label>
+                <select required name="merchant_id" className="form-input" value={formData.merchant_id} onChange={handleChange}>
+                  <option value="">Seleccionar Dueño...</option>
+                  {merchants.map(m => (
+                    <option key={m.id} value={m.id}>{m.business_name} ({m.users?.email})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="form-label">Categoría de Negocio
+                  <button type="button" onClick={() => setShowCategoryModal(true)} style={{marginLeft: '10px', fontSize: '0.8rem', color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', padding: 0}}>+ Nueva Categoría</button>
+                </label>
+                <select required name="business_category_id" className="form-input" value={formData.business_category_id} onChange={handleChange}>
+                  <option value="">Seleccionar Categoría...</option>
+                  {categories.map(c => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div>
+                  <label className="form-label">Modo de Servicio</label>
+                  <select required name="service_mode" className="form-input" value={formData.service_mode} onChange={handleChange}>
+                    <option value="delivery">Solo Delivery</option>
+                    <option value="pickup">Solo Recojo</option>
+                    <option value="both">Ambos</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label">Modo de Catálogo</label>
+                  <select required name="catalog_mode" className="form-input" value={formData.catalog_mode} onChange={handleChange}>
+                    <option value="retail">Minorista/Retail</option>
+                    <option value="food">Comida/Restaurante</option>
+                    <option value="hybrid">Híbrido</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
+                <button type="button" className="action-btn" style={{ flex: 1 }} onClick={() => setShowModal(false)} disabled={creating}>
+                  Cancelar
+                </button>
+                <button type="submit" className="primary-btn" style={{ flex: 1 }} disabled={creating}>
+                  {creating ? 'Creando...' : 'Crear Tienda'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-modal para Crear Mercader */}
+      {showMerchantModal && (
+        <div className="modal-backdrop" style={{ zIndex: 1000 }}>
+          <div className="modal-white animate-slide-up" style={{ maxWidth: '400px', width: '100%', margin: '0 auto', boxShadow: 'var(--shadow-lg)' }}>
+            <h3 style={{marginTop: 0, marginBottom: '1rem'}}>Crear Nuevo Dueño</h3>
+            <form onSubmit={handleCreateMerchant} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+              <input required type="text" name="first_name" placeholder="Nombres" className="form-input" value={merchantData.first_name} onChange={handleMerchantChange} />
+              <input required type="text" name="last_name" placeholder="Apellidos" className="form-input" value={merchantData.last_name} onChange={handleMerchantChange} />
+              <input required type="email" name="email" placeholder="Correo Electrónico (Login)" className="form-input" value={merchantData.email} onChange={handleMerchantChange} />
+              <input required type="password" name="password" placeholder="Contraseña Temporal" className="form-input" value={merchantData.password} onChange={handleMerchantChange} />
+              <input required type="text" name="phone" placeholder="Celular Ej: +51999888777" className="form-input" value={merchantData.phone} onChange={handleMerchantChange} />
+              <hr style={{border: 'none', borderTop: '1px solid var(--border-color)', margin: '0.5rem 0'}} />
+              <input required type="text" name="business_name" placeholder="Nombre Comercial (de la empresa)" className="form-input" value={merchantData.business_name} onChange={handleMerchantChange} />
+              <input type="text" name="legal_name" placeholder="Razón Social (Opcional)" className="form-input" value={merchantData.legal_name} onChange={handleMerchantChange} />
+              <input type="text" name="tax_id" placeholder="RUC/NIT (Opcional)" className="form-input" value={merchantData.tax_id} onChange={handleMerchantChange} />
+              
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+                <button type="button" className="action-btn" style={{ flex: 1 }} onClick={() => setShowMerchantModal(false)} disabled={creatingMerchant}>Cancelar</button>
+                <button type="submit" className="primary-btn" style={{ flex: 1 }} disabled={creatingMerchant}>{creatingMerchant ? 'Guardando...' : 'Guardar'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-modal para Crear Categoría de Negocio */}
+      {showCategoryModal && (
+        <div className="modal-backdrop" style={{ zIndex: 1000 }}>
+          <div className="modal-white animate-slide-up" style={{ maxWidth: '400px', width: '100%', margin: '0 auto', boxShadow: 'var(--shadow-lg)' }}>
+            <h3 style={{marginTop: 0, marginBottom: '1rem'}}>Crear Categoría de Negocio</h3>
+            <form onSubmit={handleCreateCategory} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+              <input required type="text" name="name" placeholder="Nombre de Categoría (ej: Pizzerías)" className="form-input" value={categoryData.name} onChange={handleCategoryChange} />
+              
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+                <button type="button" className="action-btn" style={{ flex: 1 }} onClick={() => setShowCategoryModal(false)} disabled={creatingCategory}>Cancelar</button>
+                <button type="submit" className="primary-btn" style={{ flex: 1 }} disabled={creatingCategory}>{creatingCategory ? 'Guardando...' : 'Guardar'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};
+export default Stores;
