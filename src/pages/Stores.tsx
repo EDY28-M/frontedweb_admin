@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { StoresService } from '../services/api';
-import { Search, Store as StoreIcon, Activity } from 'lucide-react';
+import { Search, Store as StoreIcon, Activity, Pencil } from 'lucide-react';
 
 const Stores = () => {
   const [stores, setStores] = useState<any[]>([]);
@@ -23,6 +23,17 @@ const Stores = () => {
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [categoryData, setCategoryData] = useState({ name: '' });
   const [creatingCategory, setCreatingCategory] = useState(false);
+
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingStore, setEditingStore] = useState<any>(null);
+  const [editFormData, setEditFormData] = useState({
+    name: '', slug: '', description: '', merchant_id: '', business_category_id: '', service_mode: 'delivery', catalog_mode: 'retail'
+  });
+  const [editOwnerData, setEditOwnerData] = useState({
+    first_name: '', last_name: '', email: '', phone: '', business_name: '', legal_name: '', tax_id: '', password: ''
+  });
+  const [updating, setUpdating] = useState(false);
+  const [editError, setEditError] = useState('');
 
   useEffect(() => {
     fetchStores();
@@ -98,6 +109,19 @@ const Stores = () => {
       const updatedMerchants = await StoresService.getMerchants();
       setMerchants(updatedMerchants);
       setFormData({ ...formData, merchant_id: newMerchant.id });
+      if (showEditModal) {
+        setEditFormData(prev => ({ ...prev, merchant_id: newMerchant.id }));
+        setEditOwnerData({
+          first_name: merchantData.first_name,
+          last_name: merchantData.last_name,
+          email: merchantData.email,
+          phone: merchantData.phone || '',
+          business_name: merchantData.business_name,
+          legal_name: merchantData.legal_name || '',
+          tax_id: merchantData.tax_id || '',
+          password: ''
+        });
+      }
       setShowMerchantModal(false);
       setMerchantData({ first_name: '', last_name: '', email: '', phone: '', business_name: '', legal_name: '', tax_id: '', password: '' });
     } catch (err: any) {
@@ -121,6 +145,89 @@ const Stores = () => {
       alert(err.response?.data?.message || 'Error creating category');
     } finally {
       setCreatingCategory(false);
+    }
+  };
+
+  const openEditModal = (store: any) => {
+    setEditingStore(store);
+    setEditFormData({
+      name: store.name || '',
+      slug: store.slug || '',
+      description: store.description || '',
+      merchant_id: store.merchant_id || '',
+      business_category_id: store.business_category_id || '',
+      service_mode: store.service_mode || 'delivery',
+      catalog_mode: store.catalog_mode || 'retail'
+    });
+    const mp = store.merchant_profiles;
+    if (mp) {
+      const u = mp.users;
+      setEditOwnerData({
+        first_name: u?.first_name || '',
+        last_name: u?.last_name || '',
+        email: u?.email || mp.billing_email || '',
+        phone: mp.phone_e164 || u?.phone_e164 || '',
+        business_name: mp.business_name || '',
+        legal_name: mp.legal_name || '',
+        tax_id: mp.tax_id || '',
+        password: ''
+      });
+    } else {
+      setEditOwnerData({ first_name: '', last_name: '', email: '', phone: '', business_name: '', legal_name: '', tax_id: '', password: '' });
+    }
+    setEditError('');
+    setShowEditModal(true);
+  };
+
+  const handleEditChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setEditFormData(prev => {
+      const newData = { ...prev, [name]: value };
+      if (name === 'name') {
+        newData.slug = value.toLowerCase().replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-').replace(/^-+|-+$/g, '');
+      }
+      return newData;
+    });
+  };
+
+  const handleEditOwnerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setEditOwnerData({ ...editOwnerData, [e.target.name]: e.target.value });
+  };
+
+  const handleUpdateStore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingStore) return;
+    setUpdating(true);
+    setEditError('');
+    try {
+      await StoresService.update(editingStore.id, {
+        name: editFormData.name,
+        slug: editFormData.slug,
+        description: editFormData.description || null,
+        merchant_id: editFormData.merchant_id || undefined,
+        business_category_id: editFormData.business_category_id || undefined,
+        service_mode: editFormData.service_mode,
+        catalog_mode: editFormData.catalog_mode
+      });
+      if (editFormData.merchant_id && editFormData.merchant_id === editingStore.merchant_id) {
+        await StoresService.updateMerchant(editFormData.merchant_id, {
+          first_name: editOwnerData.first_name,
+          last_name: editOwnerData.last_name,
+          email: editOwnerData.email,
+          phone: editOwnerData.phone,
+          business_name: editOwnerData.business_name,
+          legal_name: editOwnerData.legal_name || null,
+          tax_id: editOwnerData.tax_id || null,
+          ...(editOwnerData.password ? { password: editOwnerData.password } : {})
+        });
+      }
+      setShowEditModal(false);
+      setEditingStore(null);
+      fetchStores();
+    } catch (err: any) {
+      setEditError(err.response?.data?.message || 'Error al actualizar');
+    } finally {
+      setUpdating(false);
     }
   };
 
@@ -155,6 +262,7 @@ const Stores = () => {
                 <th>Estado</th>
                 <th>Teléfono Contacto</th>
                 <th>Registrado</th>
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -163,8 +271,8 @@ const Stores = () => {
                   <td className="cell-id">{store.id.substring(0,8)}...</td>
                   <td className="cell-main">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <StoreIcon size={16} className="text-primary" />
-                      {store.brand_name}
+                      <StoreIcon size={16} style={{ color: 'var(--primary)' }} />
+                      {store.name}
                     </div>
                   </td>
                   <td>
@@ -180,14 +288,19 @@ const Stores = () => {
                       <span style={{marginLeft: '0.25rem'}}>{store.status === 'active' ? 'Activa' : store.status}</span>
                     </span>
                   </td>
-                  <td className="cell-muted">{store.contact_phone || 'N/A'}</td>
+                  <td className="cell-muted">{store.merchant_profiles?.phone_e164 || store.merchant_profiles?.users?.phone_e164 || 'N/A'}</td>
                   <td className="cell-muted">{new Date(store.created_at).toLocaleDateString()}</td>
+                  <td>
+                    <button className="action-btn-small" onClick={() => openEditModal(store)} title="Editar tienda">
+                      <Pencil size={16} />
+                    </button>
+                  </td>
                 </tr>
               ))}
               {stores.length === 0 && (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)'}}>
-                    No stores found
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)'}}>
+                    No hay tiendas registradas
                   </td>
                 </tr>
               )}
@@ -198,7 +311,7 @@ const Stores = () => {
 
       {showModal && (
         <div className="modal-backdrop">
-          <div className="modal-white animate-slide-up" style={{ maxWidth: '500px', width: '100%', margin: '0 auto' }}>
+          <div className="modal-white animate-slide-up" style={{ maxWidth: '500px', width: '100%', margin: '0 auto', maxHeight: '85vh', overflowY: 'auto' }}>
             <h2>Crear Nueva Tienda</h2>
             {error && <div className="error-message" style={{ marginBottom: '1rem' }}>{error}</div>}
             
@@ -276,7 +389,7 @@ const Stores = () => {
 
       {/* Sub-modal para Crear Mercader */}
       {showMerchantModal && (
-        <div className="modal-backdrop" style={{ zIndex: 1000 }}>
+        <div className="modal-backdrop" style={{ zIndex: 9999, alignItems: 'flex-start', paddingTop: '10vh', backgroundColor: 'rgba(0,0,0,0.7)' }}>
           <div className="modal-white animate-slide-up" style={{ maxWidth: '400px', width: '100%', margin: '0 auto', boxShadow: 'var(--shadow-lg)' }}>
             <h3 style={{marginTop: 0, marginBottom: '1rem'}}>Crear Nuevo Dueño</h3>
             <form onSubmit={handleCreateMerchant} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
@@ -301,7 +414,7 @@ const Stores = () => {
 
       {/* Sub-modal para Crear Categoría de Negocio */}
       {showCategoryModal && (
-        <div className="modal-backdrop" style={{ zIndex: 1000 }}>
+        <div className="modal-backdrop" style={{ zIndex: 9999, alignItems: 'flex-start', paddingTop: '10vh', backgroundColor: 'rgba(0,0,0,0.7)' }}>
           <div className="modal-white animate-slide-up" style={{ maxWidth: '400px', width: '100%', margin: '0 auto', boxShadow: 'var(--shadow-lg)' }}>
             <h3 style={{marginTop: 0, marginBottom: '1rem'}}>Crear Categoría de Negocio</h3>
             <form onSubmit={handleCreateCategory} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
@@ -310,6 +423,118 @@ const Stores = () => {
               <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
                 <button type="button" className="action-btn" style={{ flex: 1 }} onClick={() => setShowCategoryModal(false)} disabled={creatingCategory}>Cancelar</button>
                 <button type="submit" className="primary-btn" style={{ flex: 1 }} disabled={creatingCategory}>{creatingCategory ? 'Guardando...' : 'Guardar'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Editar Tienda */}
+      {showEditModal && editingStore && (
+        <div className="modal-backdrop" onClick={() => !updating && setShowEditModal(false)}>
+          <div className="modal-white animate-slide-up" style={{ maxWidth: '520px', width: '100%', margin: '0 auto', maxHeight: '85vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
+            <h2>Editar Tienda</h2>
+            {editError && <div className="error-message" style={{ marginBottom: '1rem' }}>{editError}</div>}
+            <form onSubmit={handleUpdateStore} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <label className="form-label">Nombre del Comercio</label>
+                <input required type="text" name="name" className="form-input" value={editFormData.name} onChange={handleEditChange} />
+              </div>
+              <div>
+                <label className="form-label">URL Slug</label>
+                <input required type="text" name="slug" className="form-input" value={editFormData.slug} onChange={handleEditChange} />
+              </div>
+              <div>
+                <label className="form-label">Descripción</label>
+                <textarea name="description" className="form-input" rows={2} value={editFormData.description} onChange={handleEditChange} />
+              </div>
+              <div>
+                <label className="form-label">Dueño (Comerciante)
+                  <button type="button" onClick={() => setShowMerchantModal(true)} style={{ marginLeft: '10px', fontSize: '0.8rem', color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>+ Nuevo Dueño</button>
+                </label>
+                <select required name="merchant_id" className="form-input" value={editFormData.merchant_id} onChange={handleEditChange}>
+                  <option value="">Seleccionar Dueño...</option>
+                  {merchants.map(m => (
+                    <option key={m.id} value={m.id}>{m.business_name} ({m.users?.email})</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="form-label">Categoría de Negocio
+                  <button type="button" onClick={() => setShowCategoryModal(true)} style={{ marginLeft: '10px', fontSize: '0.8rem', color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>+ Nueva Categoría</button>
+                </label>
+                <select required name="business_category_id" className="form-input" value={editFormData.business_category_id} onChange={handleEditChange}>
+                  <option value="">Seleccionar Categoría...</option>
+                  {categories.map(c => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div>
+                  <label className="form-label">Modo de Servicio</label>
+                  <select required name="service_mode" className="form-input" value={editFormData.service_mode} onChange={handleEditChange}>
+                    <option value="delivery">Solo Delivery</option>
+                    <option value="pickup">Solo Recojo</option>
+                    <option value="both">Ambos</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label">Modo de Catálogo</label>
+                  <select required name="catalog_mode" className="form-input" value={editFormData.catalog_mode} onChange={handleEditChange}>
+                    <option value="retail">Minorista/Retail</option>
+                    <option value="food">Comida/Restaurante</option>
+                    <option value="hybrid">Híbrido</option>
+                  </select>
+                </div>
+              </div>
+
+              {editFormData.merchant_id && editFormData.merchant_id === editingStore.merchant_id && (
+                <>
+                  <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)', margin: '0.5rem 0' }} />
+                  <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem' }}>Credenciales del Dueño</h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                    <div>
+                      <label className="form-label">Nombres</label>
+                      <input type="text" name="first_name" className="form-input" value={editOwnerData.first_name} onChange={handleEditOwnerChange} />
+                    </div>
+                    <div>
+                      <label className="form-label">Apellidos</label>
+                      <input type="text" name="last_name" className="form-input" value={editOwnerData.last_name} onChange={handleEditOwnerChange} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">Email (Login)</label>
+                    <input type="email" name="email" className="form-input" value={editOwnerData.email} onChange={handleEditOwnerChange} required />
+                  </div>
+                  <div>
+                    <label className="form-label">Teléfono</label>
+                    <input type="text" name="phone" className="form-input" value={editOwnerData.phone} onChange={handleEditOwnerChange} placeholder="+51999888777" />
+                  </div>
+                  <div>
+                    <label className="form-label">Nombre Comercial</label>
+                    <input type="text" name="business_name" className="form-input" value={editOwnerData.business_name} onChange={handleEditOwnerChange} />
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                    <div>
+                      <label className="form-label">Razón Social</label>
+                      <input type="text" name="legal_name" className="form-input" value={editOwnerData.legal_name} onChange={handleEditOwnerChange} />
+                    </div>
+                    <div>
+                      <label className="form-label">RUC/NIT</label>
+                      <input type="text" name="tax_id" className="form-input" value={editOwnerData.tax_id} onChange={handleEditOwnerChange} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">Nueva Contraseña (dejar vacío para no cambiar)</label>
+                    <input type="password" name="password" className="form-input" value={editOwnerData.password} onChange={handleEditOwnerChange} placeholder="••••••••" />
+                  </div>
+                </>
+              )}
+
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
+                <button type="button" className="action-btn" style={{ flex: 1 }} onClick={() => setShowEditModal(false)} disabled={updating}>Cancelar</button>
+                <button type="submit" className="primary-btn" style={{ flex: 1 }} disabled={updating}>{updating ? 'Guardando...' : 'Guardar Cambios'}</button>
               </div>
             </form>
           </div>

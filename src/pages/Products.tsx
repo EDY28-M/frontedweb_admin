@@ -174,7 +174,7 @@ const Products = () => {
                   </td>
                   <td>
                     {item.stores ? (
-                       <span style={{fontWeight: 500}}>{item.stores.brand_name}</span>
+                       <span style={{fontWeight: 500}}>{item.stores.name}</span>
                     ) : (
                        <span className="cell-muted">-</span>
                     )}
@@ -241,7 +241,7 @@ const Products = () => {
                 <select required name="store_id" className="form-input" value={formData.store_id} onChange={handleStoreChange}>
                   <option value="">Selecciona Tienda...</option>
                   {stores.map(s => (
-                    <option key={s.id} value={s.id}>{s.name || s.brand_name || s.id.substring(0,8)}</option>
+                    <option key={s.id} value={s.id}>{s.name || s.id.substring(0,8)}</option>
                   ))}
                 </select>
               </div>

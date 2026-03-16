@@ -8,10 +8,14 @@ const api = axios.create({
   },
 });
 
-// Request interceptor for attaching auth tokens if available
+// Request interceptor: selecciona el token según el contexto de la ruta actual.
+// Así admin y merchant pueden tener sesiones simultáneas en el mismo navegador.
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('admin_token');
+    const isMerchant = window.location.pathname.startsWith('/merchant');
+    const token = isMerchant
+      ? localStorage.getItem('merchant_token')
+      : localStorage.getItem('admin_token');
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -20,15 +24,20 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor for handling global errors (e.g. 401 Unauthorized)
+// Response interceptor: solo limpiar el token del contexto actual en 401 (no borrar ambos)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
       console.warn('Unauthorized access. Redirecting...');
-      localStorage.removeItem('admin_token');
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login'; 
+      const isMerchant = window.location.pathname.startsWith('/merchant');
+      if (isMerchant && window.location.pathname !== '/merchant/login') {
+        localStorage.removeItem('merchant_token');
+        localStorage.removeItem('merchant_user');
+        window.location.href = '/merchant/login';
+      } else if (!isMerchant && window.location.pathname !== '/login') {
+        localStorage.removeItem('admin_token');
+        window.location.href = '/login';
       }
     }
     return Promise.reject(error);
@@ -36,7 +45,8 @@ api.interceptors.response.use(
 );
 
 export const AuthService = {
-  login: (credentials: any) => api.post('/auth/admin/login', credentials).then(res => res.data)
+  login: (credentials: any) => api.post('/auth/admin/login', credentials).then(res => res.data),
+  merchantLogin: (credentials: any) => api.post('/auth/merchant/login', credentials).then(res => res.data),
 };
 
 export const UsersService = {
@@ -46,22 +56,55 @@ export const UsersService = {
 
 export const StoresService = {
   getAll: () => api.get('/stores').then(res => res.data),
+  getOne: (id: string) => api.get(`/stores/${id}`).then(res => res.data),
   create: (data: any) => api.post('/stores', data).then(res => res.data),
+  update: (id: string, data: any) => api.patch(`/stores/${id}`, data).then(res => res.data),
   getMerchants: () => api.get('/stores/options/merchants').then(res => res.data),
   getCategories: () => api.get('/stores/options/categories').then(res => res.data),
   createMerchant: (data: any) => api.post('/stores/merchants', data).then(res => res.data),
+  updateMerchant: (id: string, data: any) => api.patch(`/stores/merchants/${id}`, data).then(res => res.data),
   createCategory: (data: any) => api.post('/stores/categories', data).then(res => res.data),
 };
 
 export const CatalogService = {
   getAll: () => api.get('/catalog').then(res => res.data),
   create: (data: any) => api.post('/catalog', data).then(res => res.data),
+  update: (id: string, data: any) => api.patch(`/catalog/${id}`, data).then(res => res.data),
   getCategories: (storeId: string) => api.get(`/catalog/options/categories/${storeId}`).then(res => res.data),
   createCategory: (data: any) => api.post('/catalog/categories', data).then(res => res.data),
 };
 
 export const OrdersService = {
-  getAll: () => api.get('/orders').then(res => res.data)
+  getAll: () => api.get('/orders').then(res => res.data),
+  update: (id: string, data: any) => api.patch(`/orders/${id}`, data).then(res => res.data),
+};
+
+export const MerchantService = {
+  getOrders: () => api.get('/merchant/orders').then(res => res.data),
+  getStores: () => api.get('/merchant/stores').then(res => res.data),
+  updateOrderStatus: (orderId: string, status: string) => api.patch(`/merchant/orders/${orderId}/status`, { status }).then(res => res.data),
+  getCatalog: (storeId: string) => api.get(`/merchant/catalog/${storeId}`).then(res => res.data),
+  getCatalogCategories: (storeId: string) => api.get(`/merchant/catalog/options/categories/${storeId}`).then(res => res.data),
+  createCatalogItem: (data: any) => api.post('/merchant/catalog', data).then(res => res.data),
+  updateCatalogItem: (id: string, data: any) => api.patch(`/merchant/catalog/${id}`, data).then(res => res.data),
+  deleteCatalogItem: (id: string) => api.delete(`/merchant/catalog/${id}`).then(res => res.data),
+  createCatalogCategory: (data: any) => api.post('/merchant/catalog/categories', data).then(res => res.data),
+  getCatalogCategoriesAll: (storeId: string) => api.get(`/merchant/catalog/categories/list/${storeId}`).then(res => res.data),
+  updateCatalogCategory: (id: string, data: any) => api.patch(`/merchant/catalog/categories/${id}`, data).then(res => res.data),
+  deleteCatalogCategory: (id: string) => api.delete(`/merchant/catalog/categories/${id}`).then(res => res.data),
+  uploadImage: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post<{ url: string }>('/upload/image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then(res => res.data.url);
+  },
+};
+
+export const RidersService = {
+  getAll: () => api.get('/riders').then(res => res.data),
+  create: (data: any) => api.post('/riders', data).then(res => res.data),
+  updateStatus: (id: string, status: string) => api.post(`/riders/${id}/status`, { status }).then(res => res.data),
 };
 
 export default api;

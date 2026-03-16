@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { AuthService } from '../services/api';
 import './Login.css';
 
@@ -18,7 +18,7 @@ const Login = () => {
     try {
       const response = await AuthService.login({ email, password });
       
-      // Armar el token
+      // Guardar token admin sin tocar la sesión merchant
       if (response && response.access_token) {
          localStorage.setItem('admin_token', response.access_token);
          navigate('/dashboard');
@@ -84,6 +84,9 @@ const Login = () => {
           >
             {loading ? 'Verificando...' : 'Iniciar Sesión'}
           </button>
+          <p style={{ marginTop: '1rem', fontSize: '0.9rem', textAlign: 'center' }}>
+            <Link to="/merchant/login" style={{ color: 'var(--accent)', textDecoration: 'none' }}>¿Eres comerciante? Entra aquí</Link>
+          </p>
         </form>
       </div>
     </div>

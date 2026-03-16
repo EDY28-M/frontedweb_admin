@@ -1,18 +1,26 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Store, LogOut, ChevronLeft, ChevronRight, Package, ShoppingCart } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, Users, Store, LogOut, ChevronLeft, ChevronRight, Package, ShoppingCart, Bike, Tag } from 'lucide-react';
 import './Sidebar.css';
 
 const Sidebar = () => {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem('admin_token');
+    navigate('/login', { replace: true });
+  };
 
   const navItems = [
     { path: '/dashboard', label: 'Panel', icon: LayoutDashboard },
     { path: '/users', label: 'Usuarios', icon: Users },
     { path: '/stores', label: 'Tiendas', icon: Store },
     { path: '/products', label: 'Productos', icon: Package },
+    { path: '/offers', label: 'Ofertas', icon: Tag },
     { path: '/orders', label: 'Pedidos', icon: ShoppingCart },
+    { path: '/riders', label: 'Repartidores', icon: Bike },
   ];
 
   return (
@@ -45,7 +53,7 @@ const Sidebar = () => {
       </nav>
 
       <div className="sidebar-footer">
-        <button className="logout-btn">
+        <button className="logout-btn" onClick={handleLogout}>
           <LogOut size={22} className="nav-icon" />
           {!collapsed && <span className="nav-label animate-fade-in">Cerrar Sesión</span>}
         </button>

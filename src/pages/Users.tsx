@@ -2,6 +2,19 @@ import { useState, useEffect } from 'react';
 import { UsersService } from '../services/api';
 import { Search, MoreVertical, ShieldAlert, CheckCircle, Ban } from 'lucide-react';
 
+const getRoleLabels = (user: any): string => {
+  const roles = user.user_roles as Array<{ roles?: { code: string; name?: string } }> | undefined;
+  if (!roles?.length) return '—';
+  const names = roles.map((ur) => {
+    const code = ur.roles?.code;
+    if (code === 'admin') return 'Administrador';
+    if (code === 'merchant') return 'Dueño de tienda';
+    if (code === 'rider') return 'Repartidor';
+    return ur.roles?.name || code || '—';
+  });
+  return [...new Set(names)].join(', ');
+};
+
 const Users = () => {
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,8 +77,8 @@ const Users = () => {
                   <td className="cell-id">{user.id.substring(0,8)}...</td>
                   <td className="cell-main">{user.email}</td>
                   <td>
-                    <span className={`role-badge ${user.role}`}>
-                      {user.role}
+                    <span className="role-badge">
+                      {getRoleLabels(user)}
                     </span>
                   </td>
                   <td>
