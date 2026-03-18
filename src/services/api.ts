@@ -12,8 +12,11 @@ const api = axios.create({
 // Así admin y merchant pueden tener sesiones simultáneas en el mismo navegador.
 api.interceptors.request.use(
   (config) => {
+    const isRider = window.location.pathname.startsWith('/rider');
     const isMerchant = window.location.pathname.startsWith('/merchant');
-    const token = isMerchant
+    const token = isRider
+      ? localStorage.getItem('rider_token')
+      : isMerchant
       ? localStorage.getItem('merchant_token')
       : localStorage.getItem('admin_token');
     if (token && config.headers) {
@@ -30,8 +33,13 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       console.warn('Unauthorized access. Redirecting...');
+      const isRider = window.location.pathname.startsWith('/rider');
       const isMerchant = window.location.pathname.startsWith('/merchant');
-      if (isMerchant && window.location.pathname !== '/merchant/login') {
+      if (isRider && window.location.pathname !== '/rider/login') {
+        localStorage.removeItem('rider_token');
+        localStorage.removeItem('rider_user');
+        window.location.href = '/rider/login';
+      } else if (isMerchant && window.location.pathname !== '/merchant/login') {
         localStorage.removeItem('merchant_token');
         localStorage.removeItem('merchant_user');
         window.location.href = '/merchant/login';
@@ -47,6 +55,7 @@ api.interceptors.response.use(
 export const AuthService = {
   login: (credentials: any) => api.post('/auth/admin/login', credentials).then(res => res.data),
   merchantLogin: (credentials: any) => api.post('/auth/merchant/login', credentials).then(res => res.data),
+  riderLogin: (credentials: any) => api.post('/auth/rider/login', credentials).then(res => res.data),
 };
 
 export const UsersService = {
@@ -64,6 +73,15 @@ export const StoresService = {
   createMerchant: (data: any) => api.post('/stores/merchants', data).then(res => res.data),
   updateMerchant: (id: string, data: any) => api.patch(`/stores/merchants/${id}`, data).then(res => res.data),
   createCategory: (data: any) => api.post('/stores/categories', data).then(res => res.data),
+  updateCategory: (id: string, data: any) => api.patch(`/stores/categories/${id}`, data).then(res => res.data),
+  deleteCategory: (id: string) => api.delete(`/stores/categories/${id}`).then(res => res.data),
+  uploadImage: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post<{ url: string }>('/upload/image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then(res => res.data.url);
+  },
 };
 
 export const CatalogService = {
@@ -105,6 +123,16 @@ export const RidersService = {
   getAll: () => api.get('/riders').then(res => res.data),
   create: (data: any) => api.post('/riders', data).then(res => res.data),
   updateStatus: (id: string, status: string) => api.post(`/riders/${id}/status`, { status }).then(res => res.data),
+};
+
+export const RiderPortalService = {
+  getAvailableOrders: () => api.get('/riders/me/orders/available').then(res => res.data),
+  getActiveOrders: () => api.get('/riders/me/orders/active').then(res => res.data),
+  acceptOrder: (orderId: string) => api.post(`/riders/me/orders/${orderId}/accept`).then(res => res.data),
+  rejectOrder: (orderId: string, reason?: string) =>
+    api.post(`/riders/me/orders/${orderId}/reject`, { reason }).then(res => res.data),
+  updateOrderStatus: (orderId: string, status: 'picked_up' | 'on_the_way' | 'delivered') =>
+    api.post(`/riders/me/orders/${orderId}/status`, { status }).then(res => res.data),
 };
 
 export default api;

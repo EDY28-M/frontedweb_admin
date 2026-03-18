@@ -3,6 +3,7 @@ import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Users from './pages/Users';
 import Stores from './pages/Stores';
+import Categories from './pages/Categories';
 import Products from './pages/Products';
 import Orders from './pages/Orders';
 import Riders from './pages/Riders';
@@ -15,6 +16,8 @@ import MerchantOrders from './pages/merchant/MerchantOrders';
 import MerchantCatalog from './pages/merchant/MerchantCatalog';
 import MerchantProducts from './pages/merchant/MerchantProducts';
 import MerchantCategories from './pages/merchant/MerchantCategories';
+import RiderLogin from './pages/rider/RiderLogin';
+import RiderDashboard from './pages/rider/RiderDashboard';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const token = localStorage.getItem('admin_token');
@@ -40,6 +43,18 @@ const MerchantPublicRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+const RiderProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const token = localStorage.getItem('rider_token');
+  if (!token) return <Navigate to="/rider/login" replace />;
+  return <>{children}</>;
+};
+
+const RiderPublicRoute = ({ children }: { children: React.ReactNode }) => {
+  const token = localStorage.getItem('rider_token');
+  if (token) return <Navigate to="/rider" replace />;
+  return <>{children}</>;
+};
+
 function App() {
   return (
     <BrowserRouter>
@@ -54,6 +69,11 @@ function App() {
             <MerchantLogin />
           </MerchantPublicRoute>
         } />
+        <Route path="/rider/login" element={
+          <RiderPublicRoute>
+            <RiderLogin />
+          </RiderPublicRoute>
+        } />
         <Route path="/" element={
           <ProtectedRoute>
             <Layout />
@@ -63,6 +83,7 @@ function App() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="users" element={<Users />} />
           <Route path="stores" element={<Stores />} />
+          <Route path="categories" element={<Categories />} />
           <Route path="products" element={<Products />} />
           <Route path="offers" element={<Offers />} />
           <Route path="orders" element={<Orders />} />
@@ -80,6 +101,11 @@ function App() {
           <Route path="categories" element={<MerchantCategories />} />
           <Route path="products" element={<MerchantProducts />} />
         </Route>
+        <Route path="/rider" element={
+          <RiderProtectedRoute>
+            <RiderDashboard />
+          </RiderProtectedRoute>
+        } />
       </Routes>
     </BrowserRouter>
   )

@@ -20,10 +20,6 @@ const Stores = () => {
   const [merchantData, setMerchantData] = useState({ first_name: '', last_name: '', email: '', phone: '', business_name: '', legal_name: '', tax_id: '', password: '' });
   const [creatingMerchant, setCreatingMerchant] = useState(false);
 
-  const [showCategoryModal, setShowCategoryModal] = useState(false);
-  const [categoryData, setCategoryData] = useState({ name: '' });
-  const [creatingCategory, setCreatingCategory] = useState(false);
-
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingStore, setEditingStore] = useState<any>(null);
   const [editFormData, setEditFormData] = useState({
@@ -97,10 +93,6 @@ const Stores = () => {
     setMerchantData({ ...merchantData, [e.target.name]: e.target.value });
   };
 
-  const handleCategoryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setCategoryData({ ...categoryData, [e.target.name]: e.target.value });
-  };
-
   const handleCreateMerchant = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreatingMerchant(true);
@@ -128,23 +120,6 @@ const Stores = () => {
       alert(err.response?.data?.message || 'Error creating merchant');
     } finally {
       setCreatingMerchant(false);
-    }
-  };
-
-  const handleCreateCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCreatingCategory(true);
-    try {
-      const newCategory = await StoresService.createCategory(categoryData);
-      const updatedCats = await StoresService.getCategories();
-      setCategories(updatedCats);
-      setFormData({ ...formData, business_category_id: newCategory.id });
-      setShowCategoryModal(false);
-      setCategoryData({ name: '' });
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Error creating category');
-    } finally {
-      setCreatingCategory(false);
     }
   };
 
@@ -345,7 +320,9 @@ const Stores = () => {
 
               <div>
                 <label className="form-label">Categoría de Negocio
-                  <button type="button" onClick={() => setShowCategoryModal(true)} style={{marginLeft: '10px', fontSize: '0.8rem', color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', padding: 0}}>+ Nueva Categoría</button>
+                  <span style={{marginLeft: '10px', fontSize: '0.8rem', color: 'var(--text-muted)'}}>
+                    Gestiona categorías en el módulo Categorías
+                  </span>
                 </label>
                 <select required name="business_category_id" className="form-input" value={formData.business_category_id} onChange={handleChange}>
                   <option value="">Seleccionar Categoría...</option>
@@ -412,23 +389,6 @@ const Stores = () => {
         </div>
       )}
 
-      {/* Sub-modal para Crear Categoría de Negocio */}
-      {showCategoryModal && (
-        <div className="modal-backdrop" style={{ zIndex: 9999, alignItems: 'flex-start', paddingTop: '10vh', backgroundColor: 'rgba(0,0,0,0.7)' }}>
-          <div className="modal-white animate-slide-up" style={{ maxWidth: '400px', width: '100%', margin: '0 auto', boxShadow: 'var(--shadow-lg)' }}>
-            <h3 style={{marginTop: 0, marginBottom: '1rem'}}>Crear Categoría de Negocio</h3>
-            <form onSubmit={handleCreateCategory} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-              <input required type="text" name="name" placeholder="Nombre de Categoría (ej: Pizzerías)" className="form-input" value={categoryData.name} onChange={handleCategoryChange} />
-              
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-                <button type="button" className="action-btn" style={{ flex: 1 }} onClick={() => setShowCategoryModal(false)} disabled={creatingCategory}>Cancelar</button>
-                <button type="submit" className="primary-btn" style={{ flex: 1 }} disabled={creatingCategory}>{creatingCategory ? 'Guardando...' : 'Guardar'}</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* Modal Editar Tienda */}
       {showEditModal && editingStore && (
         <div className="modal-backdrop" onClick={() => !updating && setShowEditModal(false)}>
@@ -461,7 +421,9 @@ const Stores = () => {
               </div>
               <div>
                 <label className="form-label">Categoría de Negocio
-                  <button type="button" onClick={() => setShowCategoryModal(true)} style={{ marginLeft: '10px', fontSize: '0.8rem', color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>+ Nueva Categoría</button>
+                  <span style={{ marginLeft: '10px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    Gestiona categorías en el módulo Categorías
+                  </span>
                 </label>
                 <select required name="business_category_id" className="form-input" value={editFormData.business_category_id} onChange={handleEditChange}>
                   <option value="">Seleccionar Categoría...</option>

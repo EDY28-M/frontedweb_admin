@@ -73,6 +73,8 @@ const MerchantLogin = () => {
           </button>
           <p style={{ marginTop: '1rem', fontSize: '0.9rem', textAlign: 'center' }}>
             <Link to="/login" style={{ color: 'var(--primary)', textDecoration: 'none' }}>¿Eres administrador?</Link>
+            {' · '}
+            <Link to="/rider/login" style={{ color: 'var(--accent)', textDecoration: 'none' }}>¿Eres repartidor?</Link>
           </p>
         </form>
       </div>

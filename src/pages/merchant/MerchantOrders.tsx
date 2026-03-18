@@ -96,10 +96,14 @@ const MerchantOrders = () => {
                           <select
                             className="form-input"
                             style={{ padding: '0.25rem 0.5rem', fontSize: '0.85rem' }}
-                            value={o.status}
-                            onChange={(e) => handleStatusChange(o.id, e.target.value)}
+                            value={['preparing', 'ready_for_pickup', 'cancelled'].includes(o.status) ? o.status : 'default'}
+                            onChange={(e) => {
+                              if (e.target.value && e.target.value !== 'default') handleStatusChange(o.id, e.target.value);
+                            }}
                           >
-                            <option value="accepted_by_store">Aceptar</option>
+                            {!['preparing', 'ready_for_pickup', 'cancelled'].includes(o.status) && (
+                              <option value="default" disabled>{statusLabels[o.status] || 'Recibido'}</option>
+                            )}
                             <option value="preparing">En preparación</option>
                             <option value="ready_for_pickup">Listo para recoger</option>
                             <option value="cancelled">Cancelar</option>
