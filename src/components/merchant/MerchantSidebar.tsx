@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, ShoppingCart, Package, UtensilsCrossed, Tag, LogOut, ChevronLeft, ChevronRight } from 'lucide-react';
+import { socketService } from '../../services/socketService';
 import '../Sidebar.css';
 
 const MerchantSidebar = () => {
@@ -9,6 +10,7 @@ const MerchantSidebar = () => {
   const navigate = useNavigate();
 
   const handleLogout = () => {
+    socketService.disconnect();
     localStorage.removeItem('merchant_token');
     localStorage.removeItem('merchant_user');
     navigate('/merchant/login', { replace: true });

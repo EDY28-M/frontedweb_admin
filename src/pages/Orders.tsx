@@ -1,60 +1,110 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { OrdersService, RidersService } from '../services/api';
+import { socketService } from '../services/socketService';
 import { Search, Truck, Bike } from 'lucide-react';
+import {
+  ORDER_STATUS_LABELS,
+  ORDER_STATUS_ACTION_LABELS,
+  ORDER_STATUS_BADGE_CLASS,
+  allowedNextStatuses,
+  isTerminal,
+  type OrderStatus,
+} from '../constants/orderStatus';
+
+const STATUSES_REQUIRING_REASON: OrderStatus[] = ['cancelled'];
+
+interface ApiErrorLike {
+  response?: {
+    status?: number;
+    data?: { message?: string };
+  };
+}
+
+const getApiErrorStatus = (e: unknown): number | undefined => (e as ApiErrorLike)?.response?.status;
+const getApiErrorMessage = (e: unknown): string | undefined => (e as ApiErrorLike)?.response?.data?.message;
 
 const Orders = () => {
   const [orders, setOrders] = useState<any[]>([]);
   const [riders, setRiders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const fetchInFlight = useRef(false);
+  const refetchQueued = useRef(false);
+
+  const fetchOrders = async () => {
+    if (fetchInFlight.current) {
+      refetchQueued.current = true;
+      return;
+    }
+    fetchInFlight.current = true;
+    try {
+      const data = await OrdersService.getAll();
+      setOrders(Array.isArray(data) ? data : []);
+      setError('');
+    } catch (err) {
+      console.error('Failed to fetch orders', err);
+      setError('No se pudieron cargar los pedidos.');
+    } finally {
+      setLoading(false);
+      fetchInFlight.current = false;
+      if (refetchQueued.current) {
+        refetchQueued.current = false;
+        fetchOrders();
+      }
+    }
+  };
 
   useEffect(() => {
     fetchOrders();
     RidersService.getAll().then((r) => setRiders(Array.isArray(r) ? r : [])).catch(() => {});
-  }, []);
 
-  const fetchOrders = async () => {
-    try {
-      const data = await OrdersService.getAll();
-      setOrders(data);
-    } catch (error) {
-      console.error("Failed to fetch orders", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    socketService.connect();
+    const unsubStatus = socketService.onOrderStatusChanged(() => fetchOrders());
+    const unsubReconnect = socketService.onReconnect(() => fetchOrders());
+    return () => {
+      unsubStatus();
+      unsubReconnect();
+    };
+  }, []);
 
   const handleAssignRider = async (orderId: string, riderUserId: string) => {
     try {
-      await OrdersService.update(orderId, { rider_user_id: riderUserId });
+      await OrdersService.assignRider(orderId, riderUserId);
+      setError('');
       fetchOrders();
-    } catch (e) {
-      console.error(e);
+    } catch (e: unknown) {
+      handleActionError(e, 'No se pudo asignar el repartidor.');
     }
   };
 
-  const handleStatusChange = async (orderId: string, status: string) => {
+  const handleStatusChange = async (orderId: string, status: OrderStatus) => {
+    let notes: string | undefined;
+    if (STATUSES_REQUIRING_REASON.includes(status)) {
+      const reason = window.prompt('Motivo (se guardará como nota del pedido):');
+      if (reason === null) return; // user cancelled
+      notes = reason.trim() || undefined;
+    }
     try {
-      await OrdersService.update(orderId, { status });
+      await OrdersService.updateStatus(orderId, status, notes);
+      setError('');
       fetchOrders();
-    } catch (e) {
-      console.error(e);
+    } catch (e: unknown) {
+      handleActionError(e, 'No se pudo actualizar el estado.');
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch(status) {
-      case 'delivered': return 'active';
-      case 'cancelled': return 'deleted';
-      case 'on_the_way': case 'picked_up': return 'pending';
-      case 'preparing': case 'ready_for_pickup': return 'pending';
-      default: return 'pending';
+  const handleActionError = (e: unknown, fallback: string) => {
+    const status = getApiErrorStatus(e);
+    if (status === 409) {
+      setError('Este pedido ya fue actualizado por otro proceso. Actualizando lista...');
+    } else if (status === 400) {
+      setError(getApiErrorMessage(e) || fallback);
+    } else if (status === 403) {
+      setError('No tienes permiso para realizar esta acción.');
+    } else {
+      setError(fallback);
     }
-  };
-
-  const statusLabels: Record<string, string> = {
-    created: 'Creado', pending_store_acceptance: 'Pendiente', accepted_by_store: 'Aceptado',
-    preparing: 'En preparación', ready_for_pickup: 'Listo', rider_assigned: 'Repartidor asignado',
-    picked_up: 'Recogido', on_the_way: 'En camino', delivered: 'Entregado', cancelled: 'Cancelado',
+    fetchOrders();
   };
 
   return (
@@ -69,7 +119,13 @@ const Orders = () => {
           <input type="text" placeholder="Buscar ID de pedido..." className="search-input" />
         </div>
       </div>
-      
+
+      {error && (
+        <div className="error-message" style={{ marginBottom: '1rem' }}>
+          {error}
+        </div>
+      )}
+
       <div className="glass-card table-container">
         {loading ? (
           <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Cargando pedidos...</div>
@@ -91,6 +147,8 @@ const Orders = () => {
               {orders.map(order => {
                 const rider = order.users_orders_rider_user_idTousers;
                 const riderName = rider ? `${rider.first_name || ''} ${rider.last_name || ''}`.trim() : null;
+                const status = order.status as OrderStatus;
+                const nextStatuses = allowedNextStatuses(status, 'admin');
                 return (
                 <tr key={order.id}>
                   <td className="cell-id">{order.order_code || order.id.substring(0,8)}</td>
@@ -100,15 +158,15 @@ const Orders = () => {
                   <td>{order.stores?.name || '—'}</td>
                   <td style={{fontWeight: 700}}>S/ {Number(order.total_amount || 0).toFixed(2)}</td>
                   <td>
-                    <span className={`status-badge ${getStatusColor(order.status)}`}>
-                       {order.status === 'on_the_way' && <Truck size={14} style={{marginRight: '4px'}} />}
-                       {statusLabels[order.status] || order.status}
+                    <span className={`status-badge ${ORDER_STATUS_BADGE_CLASS[status] || ''}`}>
+                       {status === 'on_the_way' && <Truck size={14} style={{marginRight: '4px'}} />}
+                       {ORDER_STATUS_LABELS[status] || order.status}
                     </span>
                   </td>
                   <td>
                     {riderName ? (
                       <span className="role-badge"><Bike size={12} style={{marginRight: '4px'}} />{riderName}</span>
-                    ) : (
+                    ) : status === 'ready_for_pickup' ? (
                       <select
                         className="form-input"
                         style={{ padding: '0.25rem 0.5rem', fontSize: '0.85rem' }}
@@ -120,24 +178,23 @@ const Orders = () => {
                           <option key={r.id} value={r.user_id}>{r.users?.first_name} {r.users?.last_name}</option>
                         ))}
                       </select>
+                    ) : (
+                      <span className="cell-muted">—</span>
                     )}
                   </td>
                   <td className="cell-muted">{new Date(order.created_at).toLocaleString()}</td>
                   <td>
-                    {!['delivered', 'cancelled'].includes(order.status) && (
+                    {nextStatuses.length > 0 && !isTerminal(status) && (
                       <select
                         className="form-input"
                         style={{ padding: '0.25rem 0.5rem', fontSize: '0.85rem' }}
-                        value={order.status}
-                        onChange={(e) => handleStatusChange(order.id, e.target.value)}
+                        value=""
+                        onChange={(e) => { const v = e.target.value; if (v) handleStatusChange(order.id, v as OrderStatus); }}
                       >
-                        <option value="preparing">En preparación</option>
-                        <option value="ready_for_pickup">Listo para recoger</option>
-                        <option value="rider_assigned">Repartidor asignado</option>
-                        <option value="picked_up">Recogido</option>
-                        <option value="on_the_way">En camino</option>
-                        <option value="delivered">Entregado</option>
-                        <option value="cancelled">Cancelado</option>
+                        <option value="">Cambiar estado...</option>
+                        {nextStatuses.map((s) => (
+                          <option key={s} value={s}>{ORDER_STATUS_ACTION_LABELS[s] || ORDER_STATUS_LABELS[s]}</option>
+                        ))}
                       </select>
                     )}
                   </td>

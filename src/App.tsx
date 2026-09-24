@@ -15,6 +15,8 @@ import MerchantOrders from './pages/merchant/MerchantOrders';
 import MerchantCatalog from './pages/merchant/MerchantCatalog';
 import MerchantProducts from './pages/merchant/MerchantProducts';
 import MerchantCategories from './pages/merchant/MerchantCategories';
+import RiderLogin from './pages/rider/RiderLogin';
+import RiderDashboard from './pages/rider/RiderDashboard';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const token = localStorage.getItem('admin_token');
@@ -40,6 +42,18 @@ const MerchantPublicRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+const RiderProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const token = localStorage.getItem('rider_token');
+  if (!token) return <Navigate to="/rider/login" replace />;
+  return <>{children}</>;
+};
+
+const RiderPublicRoute = ({ children }: { children: React.ReactNode }) => {
+  const token = localStorage.getItem('rider_token');
+  if (token) return <Navigate to="/rider" replace />;
+  return <>{children}</>;
+};
+
 function App() {
   return (
     <BrowserRouter>
@@ -53,6 +67,16 @@ function App() {
           <MerchantPublicRoute>
             <MerchantLogin />
           </MerchantPublicRoute>
+        } />
+        <Route path="/rider/login" element={
+          <RiderPublicRoute>
+            <RiderLogin />
+          </RiderPublicRoute>
+        } />
+        <Route path="/rider" element={
+          <RiderProtectedRoute>
+            <RiderDashboard />
+          </RiderProtectedRoute>
         } />
         <Route path="/" element={
           <ProtectedRoute>

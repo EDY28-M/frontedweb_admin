@@ -8,14 +8,34 @@ const api = axios.create({
   },
 });
 
+// Shared helper: which area of the app a given pathname belongs to, and
+// which localStorage token key that area uses. Both the axios interceptors
+// below and socketService import this so admin/merchant/rider sessions can
+// never pick a different token for the same route.
+export type AuthArea = 'admin' | 'merchant' | 'rider';
+
+const AREA_TOKEN_KEYS: Record<AuthArea, string> = {
+  admin: 'admin_token',
+  merchant: 'merchant_token',
+  rider: 'rider_token',
+};
+
+export const getAreaForPath = (pathname: string): AuthArea => {
+  if (pathname.startsWith('/merchant')) return 'merchant';
+  if (pathname.startsWith('/rider')) return 'rider';
+  return 'admin';
+};
+
+export const getTokenForPath = (pathname: string): string | null => {
+  const area = getAreaForPath(pathname);
+  return localStorage.getItem(AREA_TOKEN_KEYS[area]);
+};
+
 // Request interceptor: selecciona el token según el contexto de la ruta actual.
-// Así admin y merchant pueden tener sesiones simultáneas en el mismo navegador.
+// Así admin, merchant y rider pueden tener sesiones simultáneas en el mismo navegador.
 api.interceptors.request.use(
   (config) => {
-    const isMerchant = window.location.pathname.startsWith('/merchant');
-    const token = isMerchant
-      ? localStorage.getItem('merchant_token')
-      : localStorage.getItem('admin_token');
+    const token = getTokenForPath(window.location.pathname);
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -24,20 +44,25 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor: solo limpiar el token del contexto actual en 401 (no borrar ambos)
+// Response interceptor: solo limpiar el token del contexto actual en 401 (no borrar los demás)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
       console.warn('Unauthorized access. Redirecting...');
-      const isMerchant = window.location.pathname.startsWith('/merchant');
-      if (isMerchant && window.location.pathname !== '/merchant/login') {
-        localStorage.removeItem('merchant_token');
-        localStorage.removeItem('merchant_user');
-        window.location.href = '/merchant/login';
-      } else if (!isMerchant && window.location.pathname !== '/login') {
-        localStorage.removeItem('admin_token');
-        window.location.href = '/login';
+      const area = getAreaForPath(window.location.pathname);
+      const loginPath = area === 'merchant' ? '/merchant/login' : area === 'rider' ? '/rider/login' : '/login';
+      if (window.location.pathname !== loginPath) {
+        if (area === 'merchant') {
+          localStorage.removeItem('merchant_token');
+          localStorage.removeItem('merchant_user');
+        } else if (area === 'rider') {
+          localStorage.removeItem('rider_token');
+          localStorage.removeItem('rider_user');
+        } else {
+          localStorage.removeItem('admin_token');
+        }
+        window.location.href = loginPath;
       }
     }
     return Promise.reject(error);
@@ -47,6 +72,7 @@ api.interceptors.response.use(
 export const AuthService = {
   login: (credentials: any) => api.post('/auth/admin/login', credentials).then(res => res.data),
   merchantLogin: (credentials: any) => api.post('/auth/merchant/login', credentials).then(res => res.data),
+  riderLogin: (credentials: any) => api.post('/auth/rider/login', credentials).then(res => res.data),
 };
 
 export const UsersService = {
@@ -76,13 +102,18 @@ export const CatalogService = {
 
 export const OrdersService = {
   getAll: () => api.get('/orders').then(res => res.data),
-  update: (id: string, data: any) => api.patch(`/orders/${id}`, data).then(res => res.data),
+  getOne: (id: string) => api.get(`/orders/${id}`).then(res => res.data),
+  updateStatus: (id: string, status: string, notes?: string) =>
+    api.patch(`/orders/${id}/status`, { status, ...(notes ? { notes } : {}) }).then(res => res.data),
+  assignRider: (id: string, riderUserId: string) =>
+    api.patch(`/orders/${id}/assign-rider`, { rider_user_id: riderUserId }).then(res => res.data),
 };
 
 export const MerchantService = {
   getOrders: () => api.get('/merchant/orders').then(res => res.data),
   getStores: () => api.get('/merchant/stores').then(res => res.data),
-  updateOrderStatus: (orderId: string, status: string) => api.patch(`/merchant/orders/${orderId}/status`, { status }).then(res => res.data),
+  updateOrderStatus: (orderId: string, status: string, notes?: string) =>
+    api.patch(`/merchant/orders/${orderId}/status`, { status, ...(notes ? { notes } : {}) }).then(res => res.data),
   getCatalog: (storeId: string) => api.get(`/merchant/catalog/${storeId}`).then(res => res.data),
   getCatalogCategories: (storeId: string) => api.get(`/merchant/catalog/options/categories/${storeId}`).then(res => res.data),
   createCatalogItem: (data: any) => api.post('/merchant/catalog', data).then(res => res.data),
@@ -105,6 +136,17 @@ export const RidersService = {
   getAll: () => api.get('/riders').then(res => res.data),
   create: (data: any) => api.post('/riders', data).then(res => res.data),
   updateStatus: (id: string, status: string) => api.post(`/riders/${id}/status`, { status }).then(res => res.data),
+};
+
+// Rider self-service portal (rider_token). Distinct from RidersService,
+// which is the admin roster of riders.
+export const RiderPortalService = {
+  getAvailableOrders: () => api.get('/rider/orders/available').then(res => res.data),
+  getActiveOrders: () => api.get('/rider/orders/active').then(res => res.data),
+  acceptOrder: (orderId: string) => api.post(`/rider/orders/${orderId}/accept`).then(res => res.data),
+  rejectOrder: (orderId: string) => api.post(`/rider/orders/${orderId}/reject`).then(res => res.data),
+  updateOrderStatus: (orderId: string, status: string) =>
+    api.patch(`/rider/orders/${orderId}/status`, { status }).then(res => res.data),
 };
 
 export default api;
