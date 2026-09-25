@@ -7,6 +7,7 @@ import Products from './pages/Products';
 import Orders from './pages/Orders';
 import Riders from './pages/Riders';
 import Offers from './pages/Offers';
+import Categories from './pages/Categories';
 import Login from './pages/Login';
 import MerchantLayout from './components/merchant/MerchantLayout';
 import MerchantLogin from './pages/merchant/MerchantLogin';
@@ -89,6 +90,7 @@ function App() {
           <Route path="stores" element={<Stores />} />
           <Route path="products" element={<Products />} />
           <Route path="offers" element={<Offers />} />
+          <Route path="categories" element={<Categories />} />
           <Route path="orders" element={<Orders />} />
           <Route path="riders" element={<Riders />} />
         </Route>

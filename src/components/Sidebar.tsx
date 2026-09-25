@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Store, LogOut, ChevronLeft, ChevronRight, Package, ShoppingCart, Bike, Tag } from 'lucide-react';
+import { LayoutDashboard, Users, Store, LogOut, ChevronLeft, ChevronRight, Package, ShoppingCart, Bike, Tag, LayoutGrid } from 'lucide-react';
 import { socketService } from '../services/socketService';
 import './Sidebar.css';
 
@@ -20,6 +20,7 @@ const Sidebar = () => {
     { path: '/users', label: 'Usuarios', icon: Users },
     { path: '/stores', label: 'Tiendas', icon: Store },
     { path: '/products', label: 'Productos', icon: Package },
+    { path: '/categories', label: 'Categorías', icon: LayoutGrid },
     { path: '/offers', label: 'Ofertas', icon: Tag },
     { path: '/orders', label: 'Pedidos', icon: ShoppingCart },
     { path: '/riders', label: 'Repartidores', icon: Bike },

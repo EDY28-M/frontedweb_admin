@@ -90,6 +90,8 @@ export const StoresService = {
   createMerchant: (data: any) => api.post('/stores/merchants', data).then(res => res.data),
   updateMerchant: (id: string, data: any) => api.patch(`/stores/merchants/${id}`, data).then(res => res.data),
   createCategory: (data: any) => api.post('/stores/categories', data).then(res => res.data),
+  updateCategory: (id: string, data: any) => api.patch(`/stores/categories/${id}`, data).then(res => res.data),
+  deleteCategory: (id: string) => api.delete(`/stores/categories/${id}`).then(res => res.data),
 };
 
 export const CatalogService = {
