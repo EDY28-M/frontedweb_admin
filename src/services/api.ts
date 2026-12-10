@@ -2,6 +2,7 @@ import axios from 'axios';
 
 // Base API instance for consuming the NestJS microservice Backendweb
 const api = axios.create({
+  timeout: 15000,
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3001',
   headers: {
     'Content-Type': 'application/json',
@@ -21,8 +22,8 @@ const AREA_TOKEN_KEYS: Record<AuthArea, string> = {
 };
 
 export const getAreaForPath = (pathname: string): AuthArea => {
-  if (pathname.startsWith('/merchant')) return 'merchant';
-  if (pathname.startsWith('/rider')) return 'rider';
+  if (pathname === '/merchant' || pathname.startsWith('/merchant/')) return 'merchant';
+  if (pathname === '/rider' || pathname.startsWith('/rider/')) return 'rider';
   return 'admin';
 };
 
@@ -61,6 +62,7 @@ api.interceptors.response.use(
           localStorage.removeItem('rider_user');
         } else {
           localStorage.removeItem('admin_token');
+          localStorage.removeItem('admin_user');
         }
         window.location.href = loginPath;
       }
@@ -92,6 +94,7 @@ export const StoresService = {
   createCategory: (data: any) => api.post('/stores/categories', data).then(res => res.data),
   updateCategory: (id: string, data: any) => api.patch(`/stores/categories/${id}`, data).then(res => res.data),
   deleteCategory: (id: string) => api.delete(`/stores/categories/${id}`).then(res => res.data),
+  remove: (id: string) => api.delete(`/stores/${id}`).then(res => res.data),
 };
 
 export const CatalogService = {
@@ -105,6 +108,8 @@ export const CatalogService = {
 export const OrdersService = {
   getAll: () => api.get('/orders').then(res => res.data),
   getOne: (id: string) => api.get(`/orders/${id}`).then(res => res.data),
+  confirmCash: (id: string, paymentId: string, receivedAmount: number) =>
+    api.post(`/orders/${id}/payments/${paymentId}/confirm-cash`, { received_amount: receivedAmount }).then(res => res.data),
   updateStatus: (id: string, status: string, notes?: string) =>
     api.patch(`/orders/${id}/status`, { status, ...(notes ? { notes } : {}) }).then(res => res.data),
   assignRider: (id: string, riderUserId: string) =>
@@ -143,6 +148,10 @@ export const RidersService = {
 // Rider self-service portal (rider_token). Distinct from RidersService,
 // which is the admin roster of riders.
 export const RiderPortalService = {
+  updateLocation: (data: { latitude: number; longitude: number; accuracy_meters?: number; heading?: number }) =>
+    api.patch('/rider/location', data).then(res => res.data),
+  updateAvailability: (state: 'offline' | 'available' | 'busy') =>
+    api.patch('/rider/availability', { state }).then(res => res.data),
   getAvailableOrders: () => api.get('/rider/orders/available').then(res => res.data),
   getActiveOrders: () => api.get('/rider/orders/active').then(res => res.data),
   acceptOrder: (orderId: string) => api.post(`/rider/orders/${orderId}/accept`).then(res => res.data),

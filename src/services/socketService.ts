@@ -42,7 +42,8 @@ class SocketService {
     const token = getTokenForPath(pathname);
 
     if (!token) {
-      return this.socket;
+      this.disconnect();
+      return null;
     }
 
     const needsReconnect =

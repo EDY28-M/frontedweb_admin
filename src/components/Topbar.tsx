@@ -1,33 +1,30 @@
-import { Bell, Search, User, Settings } from 'lucide-react';
+import { User } from 'lucide-react';
 import './Topbar.css';
 
 const Topbar = () => {
+  let user: { first_name?: string; last_name?: string; email?: string } | null = null;
+  try {
+    const userStr = localStorage.getItem('admin_user');
+    user = userStr ? JSON.parse(userStr) : null;
+  } catch {
+    user = null;
+  }
+  const displayName = user
+    ? `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.email || 'Administrador'
+    : 'Administrador';
+
   return (
     <header className="topbar glass">
-      <div className="search-container">
-        <Search size={20} className="search-icon" />
-        <input 
-          type="text" 
-          placeholder="Buscar en cualquier lugar..." 
-          className="search-input"
-        />
-      </div>
+      <strong>FastGo · Administración</strong>
 
       <div className="topbar-actions">
-        <button className="action-btn">
-          <Bell size={20} />
-          <span className="notification-badge"></span>
-        </button>
-        <button className="action-btn">
-          <Settings size={20} />
-        </button>
         
         <div className="user-profile">
           <div className="avatar">
             <User size={20} />
           </div>
           <div className="user-info">
-            <span className="user-name">Administrador</span>
+            <span className="user-name">{displayName}</span>
             <span className="user-role">Súper Admin</span>
           </div>
         </div>

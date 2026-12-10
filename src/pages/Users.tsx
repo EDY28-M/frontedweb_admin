@@ -2,6 +2,13 @@ import { useState, useEffect } from 'react';
 import { UsersService } from '../services/api';
 import { Search, MoreVertical, ShieldAlert, CheckCircle, Ban } from 'lucide-react';
 
+const USER_STATUS_LABELS: Record<string, string> = {
+  pending: 'Pendiente',
+  active: 'Activo',
+  suspended: 'Suspendido',
+  deleted: 'Eliminado',
+};
+
 const getRoleLabels = (user: any): string => {
   const roles = user.user_roles as Array<{ roles?: { code: string; name?: string } }> | undefined;
   if (!roles?.length) return '—';
@@ -86,7 +93,7 @@ const Users = () => {
                       {user.status === 'active' && <CheckCircle size={14}/>}
                       {user.status === 'suspended' && <ShieldAlert size={14}/>}
                       {user.status === 'deleted' && <Ban size={14}/>}
-                      <span style={{marginLeft: '0.25rem'}}>{user.status === 'active' ? 'Activo' : user.status === 'suspended' ? 'Suspendido' : 'Eliminado'}</span>
+                      <span style={{marginLeft: '0.25rem'}}>{USER_STATUS_LABELS[user.status] || user.status}</span>
                     </span>
                   </td>
                   <td className="cell-muted">{new Date(user.created_at).toLocaleDateString()}</td>

@@ -1,6 +1,20 @@
 import { useState, useEffect } from 'react';
-import { StoresService } from '../services/api';
-import { Search, Store as StoreIcon, Activity, Pencil } from 'lucide-react';
+import { StoresService, MerchantService } from '../services/api';
+import { Search, Store as StoreIcon, Activity, Pencil, Upload, EyeOff, Trash2, Image as ImageIcon } from 'lucide-react';
+
+const STATUS_LABEL: Record<string, string> = {
+  active: 'Activa',
+  draft: 'Borrador',
+  paused: 'Pausada',
+  suspended: 'Suspendida',
+};
+
+const STATUS_CLASS: Record<string, string> = {
+  active: 'active',
+  draft: 'pending',
+  paused: 'pending',
+  suspended: 'suspended',
+};
 
 const Stores = () => {
   const [stores, setStores] = useState<any[]>([]);
@@ -27,13 +41,19 @@ const Stores = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingStore, setEditingStore] = useState<any>(null);
   const [editFormData, setEditFormData] = useState({
-    name: '', slug: '', description: '', merchant_id: '', business_category_id: '', service_mode: 'delivery', catalog_mode: 'retail'
+    name: '', slug: '', description: '', merchant_id: '', business_category_id: '', service_mode: 'delivery', catalog_mode: 'retail',
+    logo_url: '', cover_image_url: ''
   });
   const [editOwnerData, setEditOwnerData] = useState({
     first_name: '', last_name: '', email: '', phone: '', business_name: '', legal_name: '', tax_id: '', password: ''
   });
   const [updating, setUpdating] = useState(false);
   const [editError, setEditError] = useState('');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     fetchStores();
@@ -139,12 +159,43 @@ const Stores = () => {
       const updatedCats = await StoresService.getCategories();
       setCategories(updatedCats);
       setFormData({ ...formData, business_category_id: newCategory.id });
+      if (showEditModal) {
+        setEditFormData(prev => ({ ...prev, business_category_id: newCategory.id }));
+      }
       setShowCategoryModal(false);
       setCategoryData({ name: '' });
     } catch (err: any) {
       alert(err.response?.data?.message || 'Error creating category');
     } finally {
       setCreatingCategory(false);
+    }
+  };
+
+  const handleTogglePublish = async (store: any) => {
+    const nextStatus = store.status === 'active' ? 'draft' : 'active';
+    setActionError('');
+    setActionLoadingId(store.id);
+    try {
+      await StoresService.update(store.id, { status: nextStatus });
+      await fetchStores();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || 'No se pudo actualizar el estado de la tienda');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleDelete = async (store: any) => {
+    if (!window.confirm(`¿Eliminar "${store.name}"? Esta acción no se puede deshacer.`)) return;
+    setActionError('');
+    setActionLoadingId(store.id);
+    try {
+      await StoresService.remove(store.id);
+      await fetchStores();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || 'No se pudo eliminar la tienda');
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -157,7 +208,9 @@ const Stores = () => {
       merchant_id: store.merchant_id || '',
       business_category_id: store.business_category_id || '',
       service_mode: store.service_mode || 'delivery',
-      catalog_mode: store.catalog_mode || 'retail'
+      catalog_mode: store.catalog_mode || 'retail',
+      logo_url: store.logo_url || '',
+      cover_image_url: store.cover_image_url || ''
     });
     const mp = store.merchant_profiles;
     if (mp) {
@@ -194,6 +247,38 @@ const Stores = () => {
     setEditOwnerData({ ...editOwnerData, [e.target.name]: e.target.value });
   };
 
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    setUploadingLogo(true);
+    setEditError('');
+    try {
+      const url = await MerchantService.uploadImage(file);
+      setEditFormData(prev => ({ ...prev, logo_url: url }));
+    } catch (err: any) {
+      setEditError(err.response?.data?.message || 'Error al subir el logo');
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    setUploadingCover(true);
+    setEditError('');
+    try {
+      const url = await MerchantService.uploadImage(file);
+      setEditFormData(prev => ({ ...prev, cover_image_url: url }));
+    } catch (err: any) {
+      setEditError(err.response?.data?.message || 'Error al subir la portada');
+    } finally {
+      setUploadingCover(false);
+      e.target.value = '';
+    }
+  };
+
   const handleUpdateStore = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStore) return;
@@ -207,7 +292,9 @@ const Stores = () => {
         merchant_id: editFormData.merchant_id || undefined,
         business_category_id: editFormData.business_category_id || undefined,
         service_mode: editFormData.service_mode,
-        catalog_mode: editFormData.catalog_mode
+        catalog_mode: editFormData.catalog_mode,
+        logo_url: editFormData.logo_url || null,
+        cover_image_url: editFormData.cover_image_url || null
       });
       if (editFormData.merchant_id && editFormData.merchant_id === editingStore.merchant_id) {
         await StoresService.updateMerchant(editFormData.merchant_id, {
@@ -249,6 +336,10 @@ const Stores = () => {
         </div>
       </div>
       
+      {actionError && (
+        <div className="error-message" style={{ marginBottom: '1rem' }}>{actionError}</div>
+      )}
+
       <div className="glass-card table-container">
         {loading ? (
           <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Cargando tiendas...</div>
@@ -283,17 +374,35 @@ const Stores = () => {
                     )}
                   </td>
                   <td>
-                    <span className={`status-badge ${store.status}`}>
+                    <span className={`status-badge ${STATUS_CLASS[store.status] || 'status-neutral'}`}>
                       {store.status === 'active' && <Activity size={14}/>}
-                      <span style={{marginLeft: '0.25rem'}}>{store.status === 'active' ? 'Activa' : store.status}</span>
+                      <span style={{marginLeft: store.status === 'active' ? '0.25rem' : 0}}>{STATUS_LABEL[store.status] || store.status}</span>
                     </span>
                   </td>
                   <td className="cell-muted">{store.merchant_profiles?.phone_e164 || store.merchant_profiles?.users?.phone_e164 || 'N/A'}</td>
                   <td className="cell-muted">{new Date(store.created_at).toLocaleDateString()}</td>
                   <td>
-                    <button className="action-btn-small" onClick={() => openEditModal(store)} title="Editar tienda">
-                      <Pencil size={16} />
-                    </button>
+                    <div style={{ display: 'flex', gap: '0.4rem' }}>
+                      <button className="action-btn-small" onClick={() => openEditModal(store)} title="Editar tienda">
+                        <Pencil size={16} />
+                      </button>
+                      <button
+                        className="action-btn-small"
+                        onClick={() => handleTogglePublish(store)}
+                        disabled={actionLoadingId === store.id}
+                        title={store.status === 'active' ? 'Despublicar (ocultar de la app)' : 'Publicar (mostrar en la app)'}
+                      >
+                        {store.status === 'active' ? <EyeOff size={16} /> : <Upload size={16} />}
+                      </button>
+                      <button
+                        className="action-btn-small action-btn-danger"
+                        onClick={() => handleDelete(store)}
+                        disabled={actionLoadingId === store.id}
+                        title="Eliminar tienda"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -313,6 +422,9 @@ const Stores = () => {
         <div className="modal-backdrop">
           <div className="modal-white animate-slide-up" style={{ maxWidth: '500px', width: '100%', margin: '0 auto', maxHeight: '85vh', overflowY: 'auto' }}>
             <h2>Crear Nueva Tienda</h2>
+            <p className="page-subtitle" style={{ marginTop: '-0.5rem', marginBottom: '1rem' }}>
+              Se crea como borrador. Usa el botón <strong>Publicar</strong> en la lista para subirla a la app.
+            </p>
             {error && <div className="error-message" style={{ marginBottom: '1rem' }}>{error}</div>}
             
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -447,6 +559,38 @@ const Stores = () => {
               <div>
                 <label className="form-label">Descripción</label>
                 <textarea name="description" className="form-input" rows={2} value={editFormData.description} onChange={handleEditChange} />
+              </div>
+              <div>
+                <label className="form-label">Logo (ícono de la tienda)</label>
+                <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                  <div style={{ width: 64, height: 64, borderRadius: 'var(--radius-sm)', overflow: 'hidden', background: 'var(--surface-hover)', flexShrink: 0 }}>
+                    {editFormData.logo_url ? (
+                      <img src={editFormData.logo_url} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    ) : (
+                      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ImageIcon size={20} style={{ color: 'var(--text-muted)' }} /></div>
+                    )}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={handleLogoUpload} disabled={uploadingLogo} style={{ marginBottom: '0.5rem' }} />
+                    {uploadingLogo && <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Subiendo...</span>}
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label className="form-label">Portada (banner que se ve en la lista de tiendas)</label>
+                <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                  <div style={{ width: 96, height: 64, borderRadius: 'var(--radius-sm)', overflow: 'hidden', background: 'var(--surface-hover)', flexShrink: 0 }}>
+                    {editFormData.cover_image_url ? (
+                      <img src={editFormData.cover_image_url} alt="Portada" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    ) : (
+                      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ImageIcon size={20} style={{ color: 'var(--text-muted)' }} /></div>
+                    )}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={handleCoverUpload} disabled={uploadingCover} style={{ marginBottom: '0.5rem' }} />
+                    {uploadingCover && <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Subiendo...</span>}
+                  </div>
+                </div>
               </div>
               <div>
                 <label className="form-label">Dueño (Comerciante)

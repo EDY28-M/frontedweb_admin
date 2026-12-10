@@ -1,17 +1,19 @@
-import { Search, Store } from 'lucide-react';
+import { Store } from 'lucide-react';
 import '../Topbar.css';
 
 const MerchantTopbar = () => {
-  const userStr = localStorage.getItem('merchant_user');
-  const user = userStr ? JSON.parse(userStr) : null;
-  const name = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.email : 'Comerciante';
+  let user: { first_name?: string; last_name?: string; email?: string } | null = null;
+  try {
+    const userStr = localStorage.getItem('merchant_user');
+    user = userStr ? JSON.parse(userStr) : null;
+  } catch {
+    user = null;
+  }
+  const name = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.email || 'Comerciante' : 'Comerciante';
 
   return (
     <header className="topbar glass">
-      <div className="search-container">
-        <Search size={20} className="search-icon" />
-        <input type="text" placeholder="Buscar en cualquier lugar..." className="search-input" />
-      </div>
+      <strong>FastGo · Mi tienda</strong>
       <div className="topbar-actions">
         <div className="user-profile">
           <div className="avatar">

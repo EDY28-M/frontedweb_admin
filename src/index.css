@@ -1,34 +1,53 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Onest:wght@400;500;600;700&display=swap');
 @import './styles/tables.css';
 
+/*
+ * Tema claro del panel — mismos NOMBRES de token que antes, valores nuevos.
+ *
+ * Antes esto eran los valores de FastGoColors.dark de la app Flutter ("noche
+ * mate"), portados para que los paneles web se leyeran igual que la app. Eso
+ * dejó el panel entero oscuro, que es justo lo contrario del lenguaje de la
+ * web de FastGo (base blanca, --sand #f2efe7, naranja #ff5c1a).
+ *
+ * Como TODAS las vistas (admin, comerciante y repartidor) leen de estos
+ * tokens, cambiar acá los valores voltea el panel completo sin tocar cada
+ * pantalla. Los nombres se mantienen para no romper nada.
+ */
 :root {
-  --font-base: 'Inter', sans-serif;
-  --bg-color: #f3f4f6; /* Light gray background */
-  --surface-color: rgba(255, 255, 255, 0.85); /* White glassy surface */
+  --font-base: 'Onest', sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Onest', sans-serif;
+
+  --bg-color: #faf8f4;            /* fondo cálido; el blanco puro cansa a pantalla completa */
+  --surface-color: #ffffff;        /* tarjetas sólidas: sin vidrio sobre claro */
   --surface-color-solid: #ffffff;
-  --surface-hover: rgba(249, 250, 251, 0.9);
-  --border-color: rgba(0, 0, 0, 0.08); /* Dark subtle border */
-  
-  --primary: #2563eb; /* Darker blue for contrast on light background */
-  --primary-hover: #1d4ed8;
-  --primary-glow: rgba(37, 99, 235, 0.2);
-  
-  --secondary: #7c3aed;
-  
-  --success: #059669;
-  --success-bg: rgba(16, 185, 129, 0.1);
-  --warning: #d97706;
-  --warning-bg: rgba(245, 158, 11, 0.1);
-  --danger: #dc2626;
-  --danger-bg: rgba(239, 68, 68, 0.1);
-  
-  --text-main: #1f2937; /* Dark text */
-  --text-muted: #6b7280; /* Gray text */
-  
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  --surface-hover: #f2efe7;        /* el --sand de la landing */
+  --border-color: #e7e2d8;         /* línea fina, el recurso de la web */
+  --border-color-strong: #d9d2c5;
+
+  --primary: #ff5c1a;              /* el naranja de la web, no el terracota de la app */
+  --primary-hover: #e14e0d;
+  --primary-glow: rgba(255, 92, 26, 0.18);
+  --on-primary: #ffffff;
+  --accent-text: #c2410c;          /* enlaces: naranja oscuro, legible sobre blanco */
+
+  --secondary: #14150f;
+
+  --success: #1f7a44;
+  --success-bg: #e8f5ed;
+  --warning: #a16207;
+  --warning-bg: #fdf6e3;
+  --danger: #b3261e;
+  --danger-bg: #fdeceb;
+
+  --text-main: #14150f;
+  --text-muted: #6f6a60;
+  --text-faint: #9c968a;
+
+  /* AppRadius.sm/md/lg (12/14/18px) */
+  --radius-sm: 0.75rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.125rem;
+  --radius-xl: 1.5rem;
   --radius-full: 9999px;
 
   --sidebar-width: 250px;
@@ -49,6 +68,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+h1, h2, h3, .page-title, .modal-white h2, .logo-text {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -65,30 +89,27 @@ input, select, textarea {
   font-family: inherit;
 }
 
-/* Glassmorphism Utilities */
+/* Superficies. Sobre fondo claro el vidrio esmerilado no aporta: se usan
+   tarjetas sólidas con línea fina y una sombra muy tenue. */
 .glass {
   background: var(--surface-color);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-color);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 24px -18px rgba(20, 21, 15, 0.3);
 }
 
 .glass-card {
   background: var(--surface-color);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); /* Added subtle shadow for depth on light bg */
+  box-shadow: 0 10px 26px -20px rgba(20, 21, 15, 0.28);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .glass-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(0, 0, 0, 0.15);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+  border-color: var(--border-color-strong);
+  box-shadow: 0 16px 32px -22px rgba(20, 21, 15, 0.34);
 }
 
 /* Animations */
@@ -128,15 +149,16 @@ input, select, textarea {
   background: var(--text-muted);
 }
 
-/* White Modal Styles */
+/* Modales. La clase sigue llamándose .modal-white en todas las páginas y
+   ahora sí es una tarjeta blanca sobre un velo oscuro tenue. */
 .modal-backdrop {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background-color: rgba(20, 21, 15, 0.45);
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -145,19 +167,20 @@ input, select, textarea {
 }
 
 .modal-white {
-  background-color: #ffffff;
-  color: #111827;
+  background-color: var(--surface-color-solid);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   padding: 2rem;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 30px 60px -30px rgba(20, 21, 15, 0.45);
 }
 
 .modal-white h2 {
-  color: #111827;
+  color: var(--text-main);
   font-size: 1.5rem;
   font-weight: 700;
   margin-bottom: 1.5rem !important;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border-color);
   padding-bottom: 0.75rem;
 }
 
@@ -165,42 +188,51 @@ input, select, textarea {
   display: block;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #374151;
+  color: var(--text-muted);
   margin-bottom: 0.5rem;
 }
 
 .modal-white .form-input {
   width: 100%;
   padding: 0.75rem 1rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
-  background-color: #f9fafb;
-  color: #111827;
+  background-color: #fdfcfa;
+  color: var(--text-main);
   font-size: 0.95rem;
   transition: all 0.2s;
+}
+
+.modal-white .form-input::placeholder {
+  color: var(--text-faint);
 }
 
 .modal-white .form-input:focus {
   outline: none;
   background-color: #ffffff;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
 .modal-white select.form-input {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236f6a60' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
   background-position: right 0.75rem center;
   background-repeat: no-repeat;
   background-size: 1.25em 1.25em;
   padding-right: 2.5rem;
 }
 
+.modal-white select.form-input option {
+  background-color: var(--surface-color-solid);
+  color: var(--text-main);
+}
+
 .modal-white .action-btn {
-  background-color: #f3f4f6;
-  color: #374151;
+  background-color: var(--surface-hover);
+  color: var(--text-main);
   font-weight: 600;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   padding: 0.75rem;
   transition: background-color 0.2s;
@@ -208,12 +240,12 @@ input, select, textarea {
 }
 
 .modal-white .action-btn:hover {
-  background-color: #e5e7eb;
+  background-color: var(--border-color);
 }
 
 .modal-white .primary-btn {
   background-color: var(--primary);
-  color: white;
+  color: var(--on-primary);
   border: none;
   font-weight: 600;
   border-radius: var(--radius-sm);
@@ -233,8 +265,8 @@ input, select, textarea {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background-color: rgba(20, 21, 15, 0.45);
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -272,7 +304,7 @@ input, select, textarea {
 .btn-primary {
   padding: 0.6rem 1.25rem;
   background: var(--primary);
-  color: white;
+  color: var(--on-primary);
   font-weight: 600;
   border: none;
   border-radius: var(--radius-md);

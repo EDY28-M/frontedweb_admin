@@ -12,6 +12,7 @@ const Sidebar = () => {
   const handleLogout = () => {
     socketService.disconnect();
     localStorage.removeItem('admin_token');
+    localStorage.removeItem('admin_user');
     navigate('/login', { replace: true });
   };
 
@@ -29,8 +30,15 @@ const Sidebar = () => {
   return (
     <aside className={`sidebar glass ${collapsed ? 'collapsed' : ''}`}>
       <div className="sidebar-header">
-        {!collapsed && <h1 className="logo-text animate-fade-in">AppMaestra<span className="logo-dot">.</span></h1>}
-        <button 
+        {collapsed ? (
+          <img src="/brand/fastgo_f_orange.png" alt="FastGo" className="sidebar-logo" />
+        ) : (
+          <h1 className="logo-text animate-fade-in">
+            <img src="/brand/fastgo_f_orange.png" alt="" className="sidebar-logo" />
+            AppMaestra<span className="logo-dot">.</span>
+          </h1>
+        )}
+        <button
           className="collapse-btn" 
           onClick={() => setCollapsed(!collapsed)}
         >
@@ -45,6 +53,9 @@ const Sidebar = () => {
             <Link
               key={item.path}
               to={item.path}
+              aria-label={item.label}
+              title={item.label}
+              aria-current={isActive ? 'page' : undefined}
               className={`nav-item ${isActive ? 'active' : ''}`}
             >
               <item.icon size={22} className="nav-icon" />
@@ -56,7 +67,7 @@ const Sidebar = () => {
       </nav>
 
       <div className="sidebar-footer">
-        <button className="logout-btn" onClick={handleLogout}>
+        <button className="logout-btn" aria-label="Cerrar sesión" onClick={handleLogout}>
           <LogOut size={22} className="nav-icon" />
           {!collapsed && <span className="nav-label animate-fade-in">Cerrar Sesión</span>}
         </button>

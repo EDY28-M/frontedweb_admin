@@ -1,112 +1,182 @@
+/* Login del panel — lenguaje visual de la web de FastGo.
+   Base blanca, línea fina, naranja como acento y Anton en el titular.
+   Es el mismo lenguaje de la landing y del seguimiento, no el "noche mate"
+   de la app Flutter. La versión anterior quedó en Login.noche-mate.css.bak. */
+
+/* El panel entero es oscuro (index.css, tokens de la app Flutter). El login
+   va claro, así que acá se REDEFINEN esos mismos tokens: las clases globales
+   (.glass-card, enlaces con var(--accent-text), inputs) heredan el tema claro
+   sin tener que pelearles con !important. */
 .login-container {
+  --bg-color: #fff;
+  --surface-color: #fff;
+  --surface-color-solid: #fff;
+  --surface-hover: #f7f3ea;
+  --border-color: #e7e2d8;
+  --border-color-strong: #d9d2c5;
+  --text-main: #14150f;
+  --text-muted: #7a756a;
+  --text-faint: #a9a396;
+  --accent-text: #c2410c;
+  --primary: #ff5c1a;
+  --primary-hover: #e14e0d;
+
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-color: var(--bg-color);
-  background-image: radial-gradient(circle at top right, rgba(59, 130, 246, 0.1) 0%, transparent 40%),
-                    radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.1) 0%, transparent 40%);
-  padding: 1rem;
-}
-
-.login-card {
-  width: 100%;
-  max-width: 420px;
+  gap: 1.75rem;
+  padding: 1.5rem;
   position: relative;
-  z-index: 10;
+  overflow: hidden;
+  background: #fff;
+  font-family: 'Onest', system-ui, sans-serif;
+}
+
+/* Banda cálida detrás, como el --sand de la landing. */
+.login-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(720px circle at 50% 0%, #f7f3ea 0%, transparent 62%),
+    radial-gradient(560px circle at 12% 100%, #fdf0e6 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* Regla fina superior, el recurso de la landing en vez de tarjetas con sombra. */
+.login-container::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #ff5c1a;
+}
+
+.login-brand {
+  position: relative;
+  z-index: 2;
   display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 2.5rem;
-}
-
-.login-header {
-  text-align: center;
-  margin-bottom: 1rem;
-}
-
-.login-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--text-main);
-  margin-bottom: 0.5rem;
-  letter-spacing: -0.025em;
-}
-
-.login-subtitle {
-  color: var(--text-muted);
-  font-size: 0.95rem;
-}
-
-.login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 0.5rem;
 }
 
+.login-brand img {
+  height: 42px;
+  width: auto;
+}
+
+.login-card {
+  position: relative;
+  z-index: 2;
+  width: min(27rem, 100%);
+  padding: 2.1rem 2rem 1.9rem;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e7e2d8;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 24px 60px -34px rgba(20, 21, 15, 0.35);
+}
+
+/* La tarjeta global se eleva al pasar el mouse; acá no aporta. */
+.login-container .glass-card:hover { transform: none; box-shadow: 0 24px 60px -34px rgba(20, 21, 15, 0.35); }
+
+.login-header { text-align: center; margin-bottom: 1.6rem; }
+
+.login-title {
+  font-family: 'Bricolage Grotesque', 'Onest', sans-serif;
+  font-weight: 800;
+  font-size: 2.1rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #14150f;
+  margin: 0 0 0.5rem;
+}
+
+.login-subtitle {
+  color: #7a756a;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.error-message {
+  margin-bottom: 1.1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 8px;
+  background: #fff2ec;
+  border: 1px solid #ffd2bd;
+  color: #b3401a;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.login-form { display: grid; gap: 1rem; }
+.form-group { display: grid; gap: 0.4rem; }
+
 .form-label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #14150f;
 }
 
 .form-input {
   width: 100%;
-  padding: 0.75rem 1rem;
-  background-color: var(--surface-color-solid);
-  border: 1px solid var(--border-color);
-  /* As requested, no rounded corners, or minimal radius, the user asked to remove rounded corners for corporate design previously. 
-     Wait, --radius-sm is fine but let's just make it square or very small radius */
-  border-radius: 0; 
-  color: var(--text-main);
+  padding: 0.8rem 0.95rem;
+  border-radius: 8px;
+  border: 1px solid #e7e2d8;
+  background: #fdfcfa;
+  color: #14150f;
+  font: inherit;
   font-size: 0.95rem;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
+
+.form-input::placeholder { color: #a9a396; }
 
 .form-input:focus {
   outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px var(--primary-glow);
+  border-color: #ff5c1a;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 92, 26, 0.12);
 }
 
 .login-button {
+  margin-top: 0.4rem;
   width: 100%;
-  padding: 0.875rem;
-  background-color: var(--primary);
-  color: white;
-  border: none;
-  border-radius: 0;
-  font-weight: 600;
-  font-size: 1rem;
-  margin-top: 1rem;
+  padding: 0.95rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: #14150f;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.98rem;
   cursor: pointer;
-  transition: all 0.2s ease;
-  position: relative;
-  overflow: hidden;
+  transition: background 0.2s ease, transform 0.15s ease;
 }
 
-.login-button:hover {
-  background-color: var(--primary-hover);
-  transform: translateY(-1px);
+.login-button:hover:not(:disabled) { background: #ff5c1a; transform: translateY(-1px); }
+.login-button:disabled { opacity: 0.6; cursor: progress; }
+
+.login-card a { color: #c2410c; font-weight: 600; }
+.login-card a:hover { text-decoration: underline; }
+
+.animate-fade-in { animation: aparecer 0.5s ease both; }
+.animate-slide-up { animation: subir 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+@keyframes subir {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 }
 
-.login-button:disabled {
-  background-color: var(--text-muted);
-  cursor: not-allowed;
-  transform: none;
-}
-
-.error-message {
-  background-color: var(--danger-bg);
-  color: var(--danger);
-  padding: 0.75rem;
-  border-left: 3px solid var(--danger);
-  font-size: 0.875rem;
-  animation: slideUp 0.3s ease;
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in, .animate-slide-up { animation: none; }
+  .login-button:hover:not(:disabled) { transform: none; }
 }

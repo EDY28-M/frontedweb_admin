@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router-dom';
+import { Suspense } from 'react';
 import MerchantSidebar from './MerchantSidebar';
 import MerchantTopbar from './MerchantTopbar';
 import '../Layout.css';
@@ -10,7 +11,7 @@ const MerchantLayout = () => {
       <div className="layout-content">
         <MerchantTopbar />
         <main className="main-content">
-          <Outlet />
+          <Suspense fallback={<p role="status">Cargando pantalla…</p>}><Outlet /></Suspense>
         </main>
       </div>
     </div>

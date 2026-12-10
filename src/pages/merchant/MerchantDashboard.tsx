@@ -1,6 +1,17 @@
 import { useState, useEffect } from 'react';
 import { MerchantService } from '../../services/api';
+import {
+  ORDER_STATUS_LABELS,
+  ORDER_STATUS_BADGE_CLASS,
+  type OrderStatus,
+} from '../../constants/orderStatus';
 import '../Dashboard.css';
+
+const EXCLUDED_REVENUE_STATUSES = new Set([
+  'cancelled',
+  'rejected_by_store',
+  'returned_to_store',
+]);
 
 const MerchantDashboard = () => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -27,7 +38,9 @@ const MerchantDashboard = () => {
   }, []);
 
   const recentOrders = orders.slice(0, 5);
-  const totalAmount = orders.reduce((s, o) => s + Number(o.total_amount || 0), 0);
+  const totalAmount = orders
+    .filter((o) => !EXCLUDED_REVENUE_STATUSES.has(o.status))
+    .reduce((s, o) => s + Number(o.total_amount || 0), 0);
 
   const stats = [
     { label: 'Tiendas', value: stores.length.toString(), trend: 'Sistema', isPositive: null as boolean | null },
@@ -89,7 +102,11 @@ const MerchantDashboard = () => {
                     <td className="cell-main">{o.customer_name_snapshot || o.users_orders_customer_user_idTousers?.first_name}</td>
                     <td>{o.stores?.name}</td>
                     <td>S/ {Number(o.total_amount || 0).toFixed(2)}</td>
-                    <td><span className={`status-badge ${o.status}`}>{o.status}</span></td>
+                    <td>
+                      <span className={`status-badge ${ORDER_STATUS_BADGE_CLASS[o.status as OrderStatus] || ''}`}>
+                        {ORDER_STATUS_LABELS[o.status as OrderStatus] || o.status}
+                      </span>
+                    </td>
                     <td className="cell-muted">{new Date(o.created_at).toLocaleString()}</td>
                   </tr>
                 ))}

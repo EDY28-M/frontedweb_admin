@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthService } from '../../services/api';
+import { loginError } from '../../utils/loginError';
 import '../Login.css';
 
 const MerchantLogin = () => {
@@ -19,13 +20,15 @@ const MerchantLogin = () => {
       if (res?.access_token) {
         // Guardar token merchant sin tocar la sesión admin
         localStorage.setItem('merchant_token', res.access_token);
-        localStorage.setItem('merchant_user', JSON.stringify(res.user));
+        if (res.user) {
+          localStorage.setItem('merchant_user', JSON.stringify(res.user));
+        }
         navigate('/merchant/dashboard');
       } else {
         setError('Respuesta inválida del servidor.');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Credenciales incorrectas.');
+    } catch (err: unknown) {
+      setError(loginError(err));
     } finally {
       setLoading(false);
     }
@@ -33,6 +36,9 @@ const MerchantLogin = () => {
 
   return (
     <div className="login-container">
+      <div className="login-brand animate-fade-in">
+        <img src="/brand/fastgo_f_white.png" alt="FastGo" />
+      </div>
       <div className="glass-card login-card animate-slide-up">
         <div className="login-header">
           <h1 className="login-title">Portal Comerciante</h1>

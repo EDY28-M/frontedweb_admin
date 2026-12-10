@@ -42,8 +42,13 @@ const Products = () => {
     const storeId = e.target.value;
     setFormData({ ...formData, store_id: storeId, category_id: '' });
     if (storeId) {
-      const cats = await CatalogService.getCategories(storeId);
-      setCategories(cats);
+      try {
+        const cats = await CatalogService.getCategories(storeId);
+        setCategories(cats);
+      } catch (err) {
+        console.error('Failed to fetch categories', err);
+        setCategories([]);
+      }
     } else {
       setCategories([]);
     }
@@ -179,10 +184,10 @@ const Products = () => {
                        <span className="cell-muted">-</span>
                     )}
                   </td>
-                  <td style={{fontWeight: 600}}>S/ {item.price}</td>
+                  <td style={{fontWeight: 600}}>S/ {Number(item.base_price_amount ?? 0).toFixed(2)}</td>
                   <td>
-                    <span className={`status-badge ${item.status}`}>
-                       {item.status}
+                    <span className={`status-badge ${item.is_active ? 'active' : 'pending'}`}>
+                       {item.is_active ? 'Activo' : 'Inactivo'}
                     </span>
                   </td>
                 </tr>

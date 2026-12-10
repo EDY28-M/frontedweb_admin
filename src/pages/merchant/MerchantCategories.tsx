@@ -27,10 +27,13 @@ const MerchantCategories = () => {
   };
 
   useEffect(() => {
-    MerchantService.getStores().then((s) => {
-      setStores(Array.isArray(s) ? s : []);
-      if (s?.length) setSelectedStore(s[0].id);
-    }).finally(() => setLoading(false));
+    MerchantService.getStores()
+      .then((s) => {
+        setStores(Array.isArray(s) ? s : []);
+        if (s?.length) setSelectedStore(s[0].id);
+      })
+      .catch(() => setStores([]))
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {

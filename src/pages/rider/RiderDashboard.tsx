@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { RiderPortalService } from '../../services/api';
 import { socketService } from '../../services/socketService';
+import { readMapPoint, type MapPoint } from '../../utils/mapPoint';
+const RiderDeliveryMap = lazy(() => import('../../components/RiderDeliveryMap'));
 import { Package, MapPin, Map, RefreshCw, LogOut, CheckCircle, Check, Truck, Navigation, X } from 'lucide-react';
 import {
   ORDER_STATUS_LABELS,
@@ -107,8 +109,40 @@ const RiderDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
+  const [shareGps, setShareGps] = useState(false);
+  const [riderPoint, setRiderPoint] = useState<MapPoint | null>(null);
+  const [gpsError, setGpsError] = useState('');
+  const hasActiveOrders = activeOrders.length > 0;
   const fetchInFlight = useRef(false);
   const refetchQueued = useRef(false);
+
+  useEffect(() => {
+    if (!shareGps || !hasActiveOrders) { setRiderPoint(null); return; }
+    if (!navigator.geolocation || !window.isSecureContext) {
+      setGpsError('GPS requiere HTTPS o localhost.');
+      return;
+    }
+    let stopped = false;
+    let lastSend = 0;
+    let sending = false;
+    const watch = navigator.geolocation.watchPosition(async ({ coords }) => {
+      if (stopped) return;
+      setRiderPoint({ lat: coords.latitude, lng: coords.longitude });
+      if (sending || Date.now() - lastSend < 15000) return;
+      sending = true;
+      lastSend = Date.now();
+      try {
+        await RiderPortalService.updateLocation({
+          latitude: coords.latitude, longitude: coords.longitude,
+          ...(Number.isFinite(coords.accuracy) && coords.accuracy <= 9999 ? { accuracy_meters: coords.accuracy } : {}),
+          ...(coords.heading !== null && coords.heading >= 0 && coords.heading < 360 ? { heading: Math.min(359.99, coords.heading) } : {}),
+        });
+        if (!stopped) setGpsError('');
+      } catch { if (!stopped) setGpsError('No se pudo enviar el GPS. Se reintentará.'); }
+      finally { sending = false; }
+    }, () => { if (!stopped) setGpsError('No se pudo obtener la ubicación. Revisa los permisos.'); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 });
+    return () => { stopped = true; navigator.geolocation.clearWatch(watch); };
+  }, [shareGps, hasActiveOrders]);
 
   const rejectedStorageKey = 'rider_rejected_orders';
 
@@ -271,6 +305,11 @@ const RiderDashboard = () => {
         </div>
       )}
 
+      <div className="glass-card" style={{ padding: '1rem', marginBottom: '1rem' }}>
+        <label><input type="checkbox" checked={shareGps} onChange={e => setShareGps(e.target.checked)} /> Compartir mi GPS durante entregas activas</label>
+        <p className="cell-muted">{gpsError || (shareGps && hasActiveOrders ? 'Ubicación compartida mientras el portal está abierto.' : 'No se comparte ubicación sin un viaje activo y tu autorización.')}</p>
+      </div>
+
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '2rem', alignItems: 'start' }}>
         <div className="glass-card" style={{ padding: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', paddingBottom: '1rem', borderBottom: '2px solid var(--border-color)' }}>
@@ -349,6 +388,7 @@ const RiderDashboard = () => {
               {activeOrders.map((o) => {
                 const status = o.status as OrderStatus;
                 const actions = activeOrderActions(status);
+                const destination = readMapPoint(status === 'rider_assigned' ? o.store_branches?.addresses : o.addresses);
                 return (
                   <div key={o.id} style={{ padding: '1.2rem', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.8rem' }}>
@@ -369,6 +409,7 @@ const RiderDashboard = () => {
                         </div>
                       </div>
                     </div>
+                    {destination && <Suspense fallback={<p>Cargando mapa...</p>}><RiderDeliveryMap destination={destination} rider={riderPoint} /></Suspense>}
                     {actions.length > 0 ? (
                       <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
                         {actions.map((action) => (

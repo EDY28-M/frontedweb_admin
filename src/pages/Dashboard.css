@@ -14,7 +14,9 @@
   font-size: 1.75rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
-  background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+  /* Antes blanco -> naranja: sobre el fondo oscuro se leía, sobre claro la
+     mitad blanca desaparecía. Ahora tinta -> naranja. */
+  background: linear-gradient(135deg, var(--text-main) 0%, var(--primary) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }

@@ -119,7 +119,7 @@ const Riders = () => {
                   <tr key={r.id}>
                     <td className="cell-main">
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Bike size={18} style={{ color: 'var(--accent)' }} />
+                        <Bike size={18} style={{ color: 'var(--accent-text)' }} />
                         {fullName}
                       </div>
                     </td>

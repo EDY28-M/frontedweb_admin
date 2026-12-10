@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthService } from '../../services/api';
+import { loginError } from '../../utils/loginError';
 import { Eye, EyeOff } from 'lucide-react';
 import '../Login.css';
 
@@ -26,8 +27,8 @@ const RiderLogin = () => {
       } else {
         setError('Respuesta inválida del servidor.');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Credenciales incorrectas.');
+    } catch (err: unknown) {
+      setError(loginError(err));
     } finally {
       setLoading(false);
     }
@@ -35,6 +36,9 @@ const RiderLogin = () => {
 
   return (
     <div className="login-container">
+      <div className="login-brand animate-fade-in">
+        <img src="/brand/fastgo_f_white.png" alt="FastGo" />
+      </div>
       <div className="glass-card login-card animate-slide-up">
         <div className="login-header">
           <h1 className="login-title">Portal Repartidor</h1>
@@ -77,7 +81,7 @@ const RiderLogin = () => {
               <button 
                 type="button" 
                 onClick={() => setShowPassword(!showPassword)}
-                style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
@@ -93,7 +97,7 @@ const RiderLogin = () => {
               Ir a admin
             </Link>
             {' · '}
-            <Link to="/merchant/login" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
+            <Link to="/merchant/login" style={{ color: 'var(--accent-text)', textDecoration: 'none' }}>
               Ir a comerciante
             </Link>
           </p>

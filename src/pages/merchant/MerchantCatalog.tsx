@@ -115,7 +115,7 @@ const MerchantCatalog = () => {
         category_id: formData.category_id || undefined,
         image_url: formData.image_url || undefined,
         is_on_offer: formData.is_on_offer,
-        offer_price_amount: formData.offer_price_amount ? parseFloat(formData.offer_price_amount) : undefined
+        offer_price_amount: formData.is_on_offer && formData.offer_price_amount ? parseFloat(formData.offer_price_amount) : undefined
       });
       setShowModal(false);
       setFormData({ name: '', slug: '', description: '', category_id: '', item_type: 'food_item', base_price_amount: '', image_url: '', is_on_offer: false, offer_price_amount: '' });
@@ -222,7 +222,7 @@ const MerchantCatalog = () => {
         base_price_amount: parseFloat(editFormData.base_price_amount) || 0,
         image_url: editFormData.image_url || null,
         is_on_offer: editFormData.is_on_offer,
-        offer_price_amount: editFormData.offer_price_amount ? parseFloat(editFormData.offer_price_amount) : null
+        offer_price_amount: editFormData.is_on_offer && editFormData.offer_price_amount ? parseFloat(editFormData.offer_price_amount) : null
       });
       setShowEditModal(false);
       setEditingItem(null);
@@ -328,11 +328,11 @@ const MerchantCatalog = () => {
                   padding: '1rem',
                   background: 'var(--surface-hover)',
                   borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border)',
+                  border: '1px solid var(--border-color)',
                   alignItems: 'center',
                 }}
               >
-                <div style={{ width: 64, height: 64, borderRadius: 'var(--radius-sm)', overflow: 'hidden', background: 'var(--surface)', flexShrink: 0 }}>
+                <div style={{ width: 64, height: 64, borderRadius: 'var(--radius-sm)', overflow: 'hidden', background: 'var(--surface-color)', flexShrink: 0 }}>
                   {item.image_url ? (
                     <img src={item.image_url} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   ) : (

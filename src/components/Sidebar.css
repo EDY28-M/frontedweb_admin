@@ -10,7 +10,25 @@
   border-left: none;
   border-radius: 0;
   z-index: 10;
-  background: var(--surface-color-solid); /* Fallback but gives solid background for base */
+  background: #fff;
+  box-shadow: 4px 0 24px -20px rgba(20, 21, 15, 0.35);
+}
+
+@media (max-width: 760px) {
+  .layout-container .sidebar, .layout-container .sidebar.collapsed { width: 100%; height: auto; flex-direction: row; align-items: center; flex-shrink: 0; }
+  .sidebar .sidebar-header { padding: .5rem; height: auto; flex-shrink: 0; }
+  .sidebar .logo-text { font-size: 0; gap: 0; }
+  .sidebar .collapse-btn, .sidebar .active-indicator, .sidebar .nav-label { display: none; }
+  .sidebar .sidebar-nav { flex-direction: row; overflow-x: auto; padding: .35rem; gap: .25rem; min-width: 0; }
+  .sidebar .nav-item { flex-shrink: 0; justify-content: center; min-width: 44px; min-height: 44px; padding: .5rem; }
+  .sidebar .sidebar-footer { padding: .25rem; flex-shrink: 0; }
+  .sidebar .logout-btn { min-width: 44px; min-height: 44px; padding: .5rem; justify-content: center; }
+  .sidebar .nav-item .nav-icon, .sidebar .logout-btn .nav-icon { margin-right: 0; }
+}
+
+.sidebar-logo {
+  height: 26px;
+  width: auto;
 }
 
 .sidebar.collapsed {
@@ -31,6 +49,10 @@
 }
 
 .logo-text {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 800;
   color: var(--text-main);
@@ -98,23 +120,18 @@
 }
 
 .nav-item.active {
-  color: var(--primary);
-  background: var(--primary-glow);
+  color: var(--on-primary);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+  box-shadow: 0 6px 16px -8px rgba(255, 92, 26, 0.6);
+  font-weight: 600;
 }
 
 .nav-item.active .nav-icon {
-  color: var(--primary);
+  color: var(--on-primary);
 }
 
 .active-indicator {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 4px;
-  height: 60%;
-  background: var(--primary);
-  border-radius: 0 4px 4px 0;
+  display: none;
 }
 
 .sidebar-footer {

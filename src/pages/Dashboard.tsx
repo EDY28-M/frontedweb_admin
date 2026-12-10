@@ -1,6 +1,20 @@
 import { useState, useEffect } from 'react';
-import { UsersService, StoresService, CatalogService, OrdersService } from '../services/api';
+import { UsersService, StoresService, OrdersService } from '../services/api';
 import './Dashboard.css';
+
+const TERMINAL_ORDER_STATUSES = new Set([
+  'delivered',
+  'cancelled',
+  'rejected_by_store',
+  'returned_to_store',
+  'failed_delivery',
+]);
+
+const EXCLUDED_REVENUE_STATUSES = new Set([
+  'cancelled',
+  'rejected_by_store',
+  'returned_to_store',
+]);
 
 interface Stat {
   label: string;
@@ -24,19 +38,21 @@ const Dashboard = () => {
 
   const loadData = async () => {
     try {
-      const [users, stores, _products, orders] = await Promise.all([
+      const [users, stores, orders] = await Promise.all([
         UsersService.getAll().catch(() => []),
         StoresService.getAll().catch(() => []),
-        CatalogService.getAll().catch(() => []),
         OrdersService.getAll().catch(() => [])
       ]);
 
       const activeUsers = users.filter((u: any) => u.status === 'active').length;
-      const totalRevenue = orders.reduce((sum: number, o: any) => sum + (Number(o.total_amount) || 0), 0);
+      const activeOrders = orders.filter((o: any) => !TERMINAL_ORDER_STATUSES.has(o.status)).length;
+      const totalRevenue = orders
+        .filter((o: any) => !EXCLUDED_REVENUE_STATUSES.has(o.status))
+        .reduce((sum: number, o: any) => sum + (Number(o.total_amount) || 0), 0);
 
       setStats([
         { label: 'Ingresos Totales', value: `S/ ${totalRevenue.toFixed(2)}`, trend: 'Calculado', isPositive: true },
-        { label: 'Pedidos Activos', value: orders.length.toString(), trend: 'En tiempo real', isPositive: true },
+        { label: 'Pedidos Activos', value: activeOrders.toString(), trend: 'En tiempo real', isPositive: true },
         { label: 'Total Tiendas', value: stores.length.toString(), trend: 'Sistema', isPositive: null },
         { label: 'Usuarios Activos', value: activeUsers.toString(), trend: 'Sistema', isPositive: true },
       ]);
@@ -89,7 +105,13 @@ const Dashboard = () => {
               <li key={i} className="activity-item">
                 <div className="activity-dot"></div>
                 <div className="activity-details">
-                  <p className="activity-text">Nuevo pedido #{order.id.substring(0,8)} de {order.user_id?.substring(0,8)}</p>
+                  <p className="activity-text">
+                    Nuevo pedido #{order.order_code || order.id.substring(0, 8)} de{' '}
+                    {order.customer_name_snapshot ||
+                      order.users_orders_customer_user_idTousers?.email ||
+                      order.customer_user_id?.substring(0, 8) ||
+                      'Cliente'}
+                  </p>
                   <span className="activity-time">{new Date(order.created_at).toLocaleString()}</span>
                 </div>
               </li>

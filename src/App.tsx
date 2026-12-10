@@ -1,23 +1,24 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import Layout from './components/Layout';
-import Dashboard from './pages/Dashboard';
-import Users from './pages/Users';
-import Stores from './pages/Stores';
-import Products from './pages/Products';
-import Orders from './pages/Orders';
-import Riders from './pages/Riders';
-import Offers from './pages/Offers';
-import Categories from './pages/Categories';
-import Login from './pages/Login';
 import MerchantLayout from './components/merchant/MerchantLayout';
-import MerchantLogin from './pages/merchant/MerchantLogin';
-import MerchantDashboard from './pages/merchant/MerchantDashboard';
-import MerchantOrders from './pages/merchant/MerchantOrders';
-import MerchantCatalog from './pages/merchant/MerchantCatalog';
-import MerchantProducts from './pages/merchant/MerchantProducts';
-import MerchantCategories from './pages/merchant/MerchantCategories';
-import RiderLogin from './pages/rider/RiderLogin';
-import RiderDashboard from './pages/rider/RiderDashboard';
+import './pages/Dashboard.css';
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Users = lazy(() => import('./pages/Users'));
+const Stores = lazy(() => import('./pages/Stores'));
+const Products = lazy(() => import('./pages/Products'));
+const Orders = lazy(() => import('./pages/Orders'));
+const Riders = lazy(() => import('./pages/Riders'));
+const Offers = lazy(() => import('./pages/Offers'));
+const Categories = lazy(() => import('./pages/Categories'));
+const Login = lazy(() => import('./pages/Login'));
+const MerchantLogin = lazy(() => import('./pages/merchant/MerchantLogin'));
+const MerchantDashboard = lazy(() => import('./pages/merchant/MerchantDashboard'));
+const MerchantOrders = lazy(() => import('./pages/merchant/MerchantOrders'));
+const MerchantCatalog = lazy(() => import('./pages/merchant/MerchantCatalog'));
+const MerchantCategories = lazy(() => import('./pages/merchant/MerchantCategories'));
+const RiderLogin = lazy(() => import('./pages/rider/RiderLogin'));
+const RiderDashboard = lazy(() => import('./pages/rider/RiderDashboard'));
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const token = localStorage.getItem('admin_token');
@@ -58,6 +59,7 @@ const RiderPublicRoute = ({ children }: { children: React.ReactNode }) => {
 function App() {
   return (
     <BrowserRouter>
+      <Suspense fallback={<main role="status" style={{ padding: '2rem' }}>Cargando FastGo…</main>}>
       <Routes>
         <Route path="/login" element={
           <PublicRoute>
@@ -93,6 +95,7 @@ function App() {
           <Route path="categories" element={<Categories />} />
           <Route path="orders" element={<Orders />} />
           <Route path="riders" element={<Riders />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
         <Route path="merchant" element={
           <MerchantProtectedRoute>
@@ -104,9 +107,12 @@ function App() {
           <Route path="orders" element={<MerchantOrders />} />
           <Route path="catalog" element={<MerchantCatalog />} />
           <Route path="categories" element={<MerchantCategories />} />
-          <Route path="products" element={<MerchantProducts />} />
+          <Route path="products" element={<Navigate to="/merchant/catalog" replace />} />
+          <Route path="*" element={<Navigate to="/merchant/dashboard" replace />} />
         </Route>
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

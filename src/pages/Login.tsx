@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthService } from '../services/api';
+import { loginError } from '../utils/loginError';
 import './Login.css';
 
 const Login = () => {
@@ -21,12 +22,15 @@ const Login = () => {
       // Guardar token admin sin tocar la sesión merchant
       if (response && response.access_token) {
          localStorage.setItem('admin_token', response.access_token);
+         if (response.user) {
+           localStorage.setItem('admin_user', JSON.stringify(response.user));
+         }
          navigate('/dashboard');
       } else {
          setError('Respuesta del servidor no válida.');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Error al iniciar sesión. Verifica tus credenciales.');
+    } catch (err: unknown) {
+      setError(loginError(err));
     } finally {
       setLoading(false);
     }
@@ -34,6 +38,9 @@ const Login = () => {
 
   return (
     <div className="login-container">
+      <div className="login-brand animate-fade-in">
+        <img src="/brand/fastgo_f_orange.png" alt="FastGo" />
+      </div>
       <div className="glass-card login-card animate-slide-up">
         <div className="login-header">
           <h1 className="login-title">Admin Panel</h1>
@@ -85,7 +92,7 @@ const Login = () => {
             {loading ? 'Verificando...' : 'Iniciar Sesión'}
           </button>
           <p style={{ marginTop: '1rem', fontSize: '0.9rem', textAlign: 'center' }}>
-            <Link to="/merchant/login" style={{ color: 'var(--accent)', textDecoration: 'none' }}>¿Eres comerciante? Entra aquí</Link>
+            <Link to="/merchant/login" style={{ color: 'var(--accent-text)', textDecoration: 'none' }}>¿Eres comerciante? Entra aquí</Link>
           </p>
         </form>
       </div>
